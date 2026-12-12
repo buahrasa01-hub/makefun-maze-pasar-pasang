@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PASAR PASANG — The Tide-Market Maze</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720" tabindex="0"></canvas>
+
+  <section id="menu" class="panel menuPanel">
+    <div class="eyebrow">FLOATING NIGHT MARKET · DUSK · 7 DISTRICTS</div>
+    <h1>PASAR PASANG</h1>
+    <p class="sub">The Tide-Market Maze — paddle your wooden boat between striped boat-stalls on teal water, ride the tide, gather brass tokens, dodge the Harbour Wardens and reach the glowing harbour gate.</p>
+    <div id="districtCards" class="cards"></div>
+    <div class="rowHead">MODE</div>
+    <div id="modeBtns" class="btnRow"></div>
+    <div class="rowHead">DIFFICULTY</div>
+    <div id="diffBtns" class="btnRow"></div>
+    <div class="ctaRow">
+      <button id="startBtn" class="primary">🛶 &nbsp;Start Paddling</button>
+      <button id="mapBtn" class="ghostBtn">☰ &nbsp;Cloth Chart &amp; Records</button>
+      <button id="soundBtn" class="ghostBtn">♪ Sound On</button>
+    </div>
+    <p class="help">WASD / Arrows paddle · Shift surge · Space anchor-brake · Click water = waypoint · P pause · R restart · M mute</p>
+  </section>
+
+  <section id="mapPanel" class="panel hidden">
+    <h2>Cloth Chart &amp; Records</h2>
+    <div id="mapList"></div>
+    <div class="ctaRow"><button id="mapClose" class="primary">Back to Market</button></div>
+  </section>
+
+  <section id="pausePanel" class="panel hidden">
+    <h2>⛵ Becalmed — Paused</h2>
+    <p id="pauseInfo">The lanterns sway. The tide waits for no one… well, almost.</p>
+    <p class="help">P resume · R restart · WASD paddle · Shift surge · Space brake</p>
+    <div class="ctaRow">
+      <button id="resumeBtn" class="primary">Resume</button>
+      <button id="restartBtn" class="ghostBtn">Restart Run</button>
+      <button id="quitBtn" class="ghostBtn">Harbour Menu</button>
+    </div>
+  </section>
+
+  <section id="winPanel" class="panel hidden">
+    <div class="eyebrow" id="winEyebrow">HARBOUR GATE REACHED</div>
+    <h2 id="winTitle">Gate Open!</h2>
+    <div id="winStars" class="stars"></div>
+    <div id="winStats"></div>
+    <p id="winGhost" class="ghostNote"></p>
+    <div class="ctaRow">
+      <button id="nextBtn" class="primary">Next District →</button>
+      <button id="winRestart" class="ghostBtn">Re-paddle</button>
+      <button id="winMenu" class="ghostBtn">Harbour Menu</button>
+    </div>
+  </section>
+
+  <section id="losePanel" class="panel hidden">
+    <div class="eyebrow">LANTERNS DARK</div>
+    <h2 id="loseTitle">The Wardens Tow You In</h2>
+    <p id="loseStats"></p>
+    <div class="ctaRow">
+      <button id="loseRestart" class="primary">Try Again</button>
+      <button id="loseMenu" class="ghostBtn">Harbour Menu</button>
+    </div>
+  </section>
+
+  <div id="touchPad" class="hidden">
+    <button data-dir="up">▲</button>
+    <div><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div>
+    <button data-dir="brake" class="touchWide">⚓ Brake</button>
+    <button data-dir="surge" class="touchWide">Surge</button>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
