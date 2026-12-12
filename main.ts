@@ -1,12 +1,17 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// PASAR PASANG — The Tide-Market Maze (Node 22, standard library only): a tide-market maze game
+// set in a floating Indonesian night market, where lantern-lit boat-stalls crowd a boat-stall maze
+// of narrow water lanes. A periodic tide flooding low channels rises and falls on a cycle,
+// submerging the low lanes and forcing detours over raised walkways and between the stalls.
+// The maze spans seven districts, each with its own stalls, wares and shortcuts, patrolled by
+// harbour wardens who sweep the lanes and must be slipped past or outrun. A cloth chart map
+// that fills in as you explore gradually reveals the districts you have charted, while every
+// run is timed and counted, so faster, cleaner traversals across timed and counted runs rank
+// higher. The game is this directory's game/ folder, plain static files a desktop browser
+// loads offline (game/index.html and its ES modules, no library and no network request), and
+// this program hands it in: it copies game/ and screenshots/ from beside this file to /output
+// and writes /output/dossier.json, the summary the judge reads, with the vendored make.fun
+// library. Put the game's 3 or 4 PNG or JPEG screenshots in screenshots/ (the first by name
+// is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -18,6 +23,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
+
+const ENTRY_TITLE = 'PASAR PASANG — The Tide-Market Maze';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
@@ -38,6 +45,7 @@ const caps: DossierCaps = {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
+console.log(ENTRY_TITLE);
 try {
   writeFileSync(
     join(out, 'dossier.json'),
