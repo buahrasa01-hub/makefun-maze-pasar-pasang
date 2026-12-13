@@ -154,6 +154,15 @@ export function drawChart(ctx, g, x, y, w) {
   text(ctx, `Par ${fmtTime(g.district.parTime)} · ${g.district.parStrokes} strokes`, x, ly + 22, 13, '#ffe9b8', false);
   if (g.best) text(ctx, `Best ${fmtTime(g.best.time)} · ${g.best.strokes} strokes`, x, ly + 44, 13, '#7be0c3', false);
   text(ctx, `Score ${g.score}`, x, ly + 70, 17, '#ffd166');
+  // objective card fills the panel foot: what to do next, at a glance
+  const oy2 = ly + 84;
+  if ((g.state === 'play' || g.state === 'pause') && oy2 + 58 < H - 64) {
+    ctx.fillStyle = 'rgba(255,209,102,.14)'; rr(ctx, x - 4, oy2, w + 8, 58, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,209,102,.65)'; ctx.lineWidth = 1.6; rr(ctx, x - 4, oy2, w + 8, 58, 10); ctx.stroke();
+    const left = Math.max(0, (g.maze.solutionPath ? g.maze.solutionPath.length : 0) - (g.trail ? g.trail.length : 0));
+    text(ctx, 'NEXT → REACH THE EXIT', x + 8, oy2 + 22, 13.5, '#ffd166');
+    text(ctx, g.tokensHeld < g.maze.tokens.length ? `Brass key first · ~${left} cells left` : `Gate open · ~${left} cells left`, x + 8, oy2 + 44, 12.5, '#dff6fa', false);
+  }
 }
 
 export function drawMenu(ctx, g) {
@@ -250,7 +259,6 @@ export function drawMenu(ctx, g) {
     ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.ellipse(lx, ly, 8, 11, 0, 0, 7); ctx.fill();
   }
   text(ctx, 'Paddle to the glowing harbour gate', gx, gy + 86, 16, '#eaf7fa', false, 'center');
-  // tide gauge visual
   text(ctx, 'THE TIDE REWRITES THE MAZE', 872, 344, 16, '#7be0c3');
   const tx = 872, ty = 356, tw = 320;
   ctx.fillStyle = 'rgba(255,255,255,.15)'; rr(ctx, tx, ty, tw, 20, 8); ctx.fill();
