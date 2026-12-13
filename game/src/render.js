@@ -3,7 +3,7 @@ import { W, H } from './config.js';
 import { clamp } from './util.js';
 
 export function viewFor(maze) {
-  const padX = 24, top = 112, bottom = 58, side = 252;
+  const padX = 24, top = 112, bottom = 68, side = 252;
   const aw = W - side - padX * 2, ah = H - top - bottom;
   const cell = Math.min(aw / maze.cols, ah / maze.rows);
   return { cell, ox: padX + (aw - cell * maze.cols) / 2, oy: top + (ah - cell * maze.rows) / 2, sideX: W - side + 8 };
@@ -54,7 +54,7 @@ function drawCellWater(ctx, g, v, x, y) {
     return;
   }
   const deep = c.tideZone === 0;
-  ctx.fillStyle = deep ? '#0a6274' : '#128794';
+  ctx.fillStyle = deep ? '#0a5a6d' : '#0e7c8b';
   ctx.fillRect(px, py, s, s);
   // large soft light patches (hash) instead of a noisy per-cell grid
   const hh0 = ((x * 73856093) ^ (y * 19349663)) >>> 0;
@@ -70,7 +70,7 @@ function drawCellWater(ctx, g, v, x, y) {
       ctx.fillRect(rx + wob - s * (0.10 - i * 0.016), py + s * (0.14 + i * 0.21), s * (0.20 - i * 0.032), Math.max(1.8, s * 0.045));
     }
   }
-  ctx.fillStyle = 'rgba(255,205,110,.16)';
+  ctx.fillStyle = 'rgba(255,205,110,.10)';
   ctx.fillRect(px + (hash % Math.max(4, s - 8)), py + ((hash >> 5) % Math.max(4, s - 6)), Math.max(5, s * 0.2), 2.2);
   ctx.fillStyle = 'rgba(210,245,255,.38)';
   ctx.fillRect(px + ((hash >> 9) % Math.max(4, s - 10)), py + ((hash >> 13) % Math.max(4, s - 6)), Math.max(4, s * 0.14), 1.8);
@@ -94,7 +94,7 @@ function drawCellWater(ctx, g, v, x, y) {
       const drift = ((g.time * 0.55 + i * 0.5 + (x * 0.13 + y * 0.07)) % 1);
       const cx = px + s * (d > 0 ? 0.16 + drift * 0.68 : 0.84 - drift * 0.68);
       const cy = py + s * 0.5;
-      ctx.strokeStyle = `rgba(235,255,240,${0.62 - drift * 0.3})`;
+      ctx.strokeStyle = `rgba(235,255,240,${0.46 - drift * 0.22})`;
       ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(cx - d * s * 0.13, cy - s * 0.13);
@@ -111,13 +111,15 @@ function drawCellWater(ctx, g, v, x, y) {
 // roofs read as a floating market at thumbnail size; thin stripes = plaid.
 function drawStallWall(ctx, g, x1, y1, x2, y2, seed) {
   const pal = g.district.palette;
-  let col = pal[Math.abs(seed) % pal.length];
-  if (col === '#ffd166') col = '#e39a2d';       // pale cream roofs washed out
+  const pick = Math.abs(seed * 2654435761) % 100;
+  let col = pick < 68 ? pal[0] : pick < 90 ? pal[1] : pal[2];
+  if (col === '#ffd166') col = '#d98a1f';       // pale cream roofs washed out
   if (col === '#4cc9f0') col = '#2a9fd8';
+  if (col === '#f72585') col = '#c9186b';
   const s = g.view.cell;
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
   const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-  const w = Math.max(14, s * 0.44), hw = w / 2;
+  const w = Math.max(15, s * 0.50), hw = w / 2;
   const P = (t, o) => [x1 + dx * t + nx * o, y1 + dy * t + ny * o];
   const poly = (t0, t1, o0, o1, style, dyOff = 0) => {
     ctx.fillStyle = style; ctx.beginPath();
@@ -125,35 +127,21 @@ function drawStallWall(ctx, g, x1, y1, x2, y2, seed) {
     pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] + dyOff) : ctx.moveTo(p[0], p[1] + dyOff));
     ctx.closePath(); ctx.fill();
   };
-  poly(-0.03, 1.03, -hw - 2, hw + 2, 'rgba(2,26,34,.50)', 5);  // shadow
-  poly(-0.03, 1.03, -hw - 1.8, hw + 1.8, '#33200e');            // timber outline
-  poly(-0.02, 1.02, -hw, hw, col);                              // solid awning
-  poly(-0.02, 1.02, -hw, 0, 'rgba(255,255,255,.17)');           // sunlit slope
-  poly(-0.02, 1.02, 0, hw, 'rgba(0,0,0,.24)');                  // shaded slope
+  poly(-0.07, 1.07, -hw - 2, hw + 2, 'rgba(2,26,34,.55)', 6);  // shadow
+  poly(-0.07, 1.07, -hw - 1.8, hw + 1.8, '#2c1a0c');            // timber outline
+  poly(-0.06, 1.06, -hw, hw, col);                              // solid awning, joins neighbours
+  poly(-0.06, 1.06, -hw, 0, 'rgba(255,255,255,.20)');           // sunlit slope
+  poly(-0.06, 1.06, 0, hw, 'rgba(0,0,0,.30)');                  // shaded slope
   // cream ridge + eave trim
   ctx.strokeStyle = 'rgba(255,243,214,.92)'; ctx.lineWidth = Math.max(1.8, s * 0.045); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,243,214,.5)'; ctx.lineWidth = 1.4;
   for (const side of [-1, 1]) {
-    ctx.beginPath(); ctx.moveTo(...P(-0.02, side * hw)); ctx.lineTo(...P(1.02, side * hw)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...P(-0.06, side * hw)); ctx.lineTo(...P(1.06, side * hw)); ctx.stroke();
   }
-  // sparse tile seams across the roof
-  ctx.strokeStyle = 'rgba(40,20,5,.30)'; ctx.lineWidth = 1.6;
-  const seams = Math.max(2, Math.round(len / (s * 0.42)));
-  ctx.beginPath();
-  for (let i = 1; i < seams; i++) {
-    const t = i / seams;
-    ctx.moveTo(...P(t, -hw * 0.88)); ctx.lineTo(...P(t, hw * 0.88));
-  }
-  ctx.stroke();
-  // corner posts with brass caps
-  for (const t of [0.01, 0.99]) {
-    const [px, py] = P(t, 0);
-    ctx.fillStyle = '#2e1c0a'; ctx.beginPath(); ctx.arc(px, py, Math.max(2.6, s * 0.072), 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(px, py, Math.max(1.2, s * 0.033), 0, 7); ctx.fill();
-  }
+  // no tile seams: clean solid roofs read as stall rows at thumbnail size
   // goods baskets: a cluster of bright produce at one eave
-  if (Math.abs(seed) % 2 === 0) {
+  if (Math.abs(seed) % 4 === 0) {
     const goods = ['#ffb703', '#ef476f', '#06d6a0', '#f4a261', '#ffe66e'];
     const t = 0.25 + 0.5 * ((Math.abs(seed * 7) % 10) / 10);
     const side = seed % 2 ? 1 : -1;
@@ -169,7 +157,7 @@ function drawStallWall(ctx, g, x1, y1, x2, y2, seed) {
     }
   }
   // hanging lantern on some stalls
-  if (Math.abs(seed) % 4 === 0) {
+  if (Math.abs(seed) % 5 === 0) {
     const side = seed % 2 ? 1 : -1;
     const [px, py] = P(0.5, side * (hw + s * 0.20));
     ctx.strokeStyle = 'rgba(40,24,8,.85)'; ctx.lineWidth = 1.5;
@@ -204,8 +192,8 @@ export function drawMaze(ctx, g) {
       ctx.stroke();
     };
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(255,180,60,.30)'; ctx.lineWidth = 8; trace();
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3.6; trace();
+    ctx.strokeStyle = 'rgba(255,180,60,.38)'; ctx.lineWidth = 10; trace();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4.4; trace();
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
     ctx.setLineDash([2, 7]); trace(); ctx.setLineDash([]);
   }
@@ -240,8 +228,8 @@ export function drawMaze(ctx, g) {
   }
   const [ex0, ey0] = cellXY(v, m.exit[0], m.exit[1]);
   const pulse = 1 + Math.sin(g.time * 4) * 0.10;
-  const es = v.cell * 1.34;              // gate overflows its cell: the goal must read at a glance
-  const ex = ex0, ey = ey0 - v.cell * 0.52; // lifted so the roof/sign never clip the maze edge
+  const es = v.cell * 1.22;              // gate overflows its cell: the goal must read at a glance
+  const ex = ex0, ey = ey0 - v.cell * 0.88; // lifted so the roof/sign never clip the maze edge
   // beacon: light column + double glow ring
   const beam = ctx.createLinearGradient(0, ey - es * 1.5, 0, ey);
   beam.addColorStop(0, 'rgba(255,220,120,0)'); beam.addColorStop(1, 'rgba(255,220,120,.30)');
@@ -407,7 +395,7 @@ export function drawWardens(ctx, g) {
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.moveTo(px, py);
     ctx.arc(px, py, range, w.dir - w.visionAngle, w.dir + w.visionAngle); ctx.closePath(); ctx.fill();
-    drawBoat(ctx, g, px, py, w.dir, { hull: '#33415c', trim: '#e63946', shirt: '#1d3557', phase: w.idx * 2, lantern: true, scale: 1.12 });
+    drawBoat(ctx, g, px, py, w.dir, { hull: '#33415c', trim: '#e63946', shirt: '#1d3557', phase: w.idx * 2, lantern: true, scale: 1.22 });
     ctx.font = `bold ${Math.max(11, v.cell * 0.36)}px sans-serif`; ctx.textAlign = 'center';
     ctx.fillText(w.state === 'chase' ? '❗' : '👮', px, py - v.cell * 0.42); ctx.textAlign = 'left';
   }

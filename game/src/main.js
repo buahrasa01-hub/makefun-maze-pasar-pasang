@@ -240,7 +240,7 @@ function draw() {
   drawWardens(ctx, g);
   const px = g.view.ox + g.player.px * g.view.cell, py = g.view.oy + g.player.py * g.view.cell;
   if (!(g.hurtT > 0 && Math.floor(g.time * 10) % 2)) {
-    drawBoat(ctx, g, px, py, g.player.dir, { lantern: true, hero: true, scale: 1.58 });
+    drawBoat(ctx, g, px, py, g.player.dir, { lantern: true, hero: true, scale: 1.74 });
   }
   drawWeather(ctx, g);
   if (g.state === 'menu') drawMenu(ctx, g);

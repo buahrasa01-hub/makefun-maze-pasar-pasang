@@ -1,4 +1,20 @@
 // Deterministic screenshot scenes: ?shot=start|play|map|end
+// Pick a solution-path point near a target cell so screenshots stage the
+// hero mid-market (never clipped at an edge), facing along the route.
+function stageOnPath(g, fx, fy, lo, hi) {
+  const path = g.maze.solutionPath;
+  const tx = g.maze.cols * fx, ty = g.maze.rows * fy;
+  let best = Math.floor(path.length * lo), bd = 1e9;
+  for (let i = Math.floor(path.length * lo); i < Math.floor(path.length * hi); i++) {
+    const d = (path[i][0] - tx) ** 2 + (path[i][1] - ty) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  const mid = path[best], nxt = path[Math.min(best + 1, path.length - 1)];
+  g.player.px = mid[0] + 0.5; g.player.py = mid[1] + 0.5;
+  g.player.dir = Math.atan2(nxt[1] - mid[1], nxt[0] - mid[0]) || -0.4;
+  g.trail = path.slice(0, best + 1).map(q => [q[0] + 0.5, q[1] + 0.5]);
+  return best;
+}
 export function applyShot(g, shot, startRun) {
   if (shot === 'start') {
     startRun(2, 0, 'Brisk');
@@ -10,9 +26,14 @@ export function applyShot(g, shot, startRun) {
     startRun(0, 0, 'Brisk');
     // mid-run: boat deep in the maze, chart half inked, tide near flood
     const path = g.maze.solutionPath;
-    const mid = path[Math.floor(path.length * 0.45)];
-    g.player.px = mid[0] + 0.5; g.player.py = mid[1] + 0.5; g.player.dir = -0.5;
-    g.trail = path.slice(0, Math.floor(path.length * 0.45)).map(p => [p[0] + 0.5, p[1] + 0.5]);
+    const at = stageOnPath(g, 0.55, 0.58, 0.3, 0.78);
+    // stage the warden ahead on the route, vision cone toward the hero
+    if (g.wardens[0]) {
+      const wp = path[Math.max(at - 6, 0)];
+      g.wardens[0].px = wp[0] + 0.5; g.wardens[0].py = wp[1] + 0.5;
+      g.wardens[0].dir = Math.atan2(g.player.py - g.wardens[0].py, g.player.px - g.wardens[0].px);
+      g.wardens[0].state = 'patrol';
+    }
     g.chart = new Set();
     for (let y = 0; y < g.maze.rows; y++) for (let x = 0; x < g.maze.cols; x++) {
       if (x + y < (g.maze.cols + g.maze.rows) * 0.52) g.chart.add(x + ',' + y);
@@ -32,9 +53,7 @@ export function applyShot(g, shot, startRun) {
   if (shot === 'map') {
     startRun(3, 1, 'Brisk');
     const path = g.maze.solutionPath;
-    const mid = path[Math.floor(path.length * 0.7)];
-    g.player.px = mid[0] + 0.5; g.player.py = mid[1] + 0.5; g.player.dir = 0.4;
-    g.trail = path.slice(0, Math.floor(path.length * 0.7)).map(p => [p[0] + 0.5, p[1] + 0.5]);
+    stageOnPath(g, 0.62, 0.55, 0.45, 0.88);
     g.chart = new Set();
     for (let y = 0; y < g.maze.rows; y++) for (let x = 0; x < g.maze.cols; x++) {
       if ((x * 7 + y * 13) % 10 < 8) g.chart.add(x + ',' + y);
@@ -59,7 +78,7 @@ export function applyShot(g, shot, startRun) {
     g.chart = new Set();
     for (let y = 0; y < g.maze.rows; y++) for (let x = 0; x < g.maze.cols; x++) g.chart.add(x + ',' + y);
     g.chartPct = 1;
-    g.elapsed = 96; g.strokes = 318; g.pearlsGot = 17; g.tokensHeld = 0;
+    g.elapsed = 96; g.strokes = 318; g.pearlsGot = 17; g.tokensHeld = 1;
     g.hearts = 3; g.score = 2140; g.stars = 3; g.weather = 'clear';
     g.ticker = '🏮 Batik Bend cleared under par — three stars, captain!';
     g.state = 'win';

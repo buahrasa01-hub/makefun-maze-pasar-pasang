@@ -153,7 +153,8 @@ export function drawChart(ctx, g, x, y, w) {
 }
 
 export function drawMenu(ctx, g) {
-  panel(ctx, 60, 96, 760, 520, 0.88);
+  ctx.fillStyle = 'rgba(4,22,34,.72)'; ctx.fillRect(0, 0, W, H);
+  panel(ctx, 60, 96, 760, 520, 0.96);
   text(ctx, 'PASAR PASANG', 96, 162, 54, '#ffd166');
   text(ctx, 'The Tide-Market Maze — paddle the floating market before the tide rewrites it.', 96, 194, 17, '#dff6fa', false);
   text(ctx, '🌊 Tide floods & drains channels · 🗝 brass tokens open stall-gates · 👮 wardens patrol', 96, 222, 15, '#ffe9b8', false);
@@ -166,10 +167,9 @@ export function drawMenu(ctx, g) {
     // mini stall awning: striped roof with scalloped valance
     ctx.save();
     ctx.beginPath(); rr(ctx, x + 8, y + 8, 148, 20, 6); ctx.clip();
-    for (let j = 0; j < 8; j++) {
-      ctx.fillStyle = j % 2 ? '#fff3d6' : d.palette[j % d.palette.length];
-      ctx.fillRect(x + 8 + j * 19, y + 8, 19, 20);
-    }
+    ctx.fillStyle = d.palette[0]; ctx.fillRect(x + 8, y + 8, 148, 20);
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x + 8, y + 8, 148, 9);
+    ctx.fillStyle = d.palette[1]; ctx.fillRect(x + 8, y + 24, 148, 4);
     ctx.restore();
     ctx.fillStyle = d.palette[0];
     for (let j = 0; j < 9; j++) { ctx.beginPath(); ctx.arc(x + 16 + j * 16.5, y + 28, 5, 0, 7); ctx.fill(); }
@@ -199,7 +199,7 @@ export function drawMenu(ctx, g) {
   text(ctx, `Difficulty: ${['Calm', 'Brisk', 'Storm'].map(d => (g.selDiff === d ? '▶' : '') + d).join('   ')}   (Q)`, 96, 564, 16);
   text(ctx, 'ENTER / click district to launch · WASD paddle · Shift surge · Space anchor', 96, 596, 15, '#7be0c3');
   // right hero panel: show the game, don't just describe it
-  panel(ctx, 844, 96, 376, 520, 0.85);
+  panel(ctx, 844, 96, 376, 520, 0.96);
   text(ctx, 'HOW TO WIN', 872, 140, 22, '#ffd166');
   // EXIT gate illustration
   const gx = 1032, gy = 212;
@@ -255,6 +255,7 @@ export function drawMenu(ctx, g) {
 }
 
 export function drawEnd(ctx, g) {
+  ctx.fillStyle = 'rgba(4,22,34,.45)'; ctx.fillRect(0, 0, W, H);
   // festival lanterns + confetti over the market
   for (let i = 0; i < 46; i++) {
     const cx = (i * 173 + 60) % W, cy = 90 + ((i * 97) % 520);
@@ -270,7 +271,7 @@ export function drawEnd(ctx, g) {
     ctx.fillStyle = ['#ffcf6e', '#ff8fa3', '#7be0c3'][i % 3];
     ctx.beginPath(); ctx.ellipse(lx, ly, 9, 12, 0, 0, 7); ctx.fill();
   }
-  panel(ctx, 300, 110, 680, 500, 0.93);
+  panel(ctx, 320, 110, 640, 500, 0.96);
   const win = g.state === 'win';
   text(ctx, win ? '🏮 GATE REACHED!' : '🌊 THE TIDE TAKES YOU', W / 2, 186, 42, win ? '#ffd166' : '#ff9e9e', true, 'center');
   text(ctx, `${g.district.name} · ${g.modeLabel} · ${g.diff.label}`, W / 2, 222, 17, '#bfe8ef', false, 'center');
@@ -301,7 +302,7 @@ export function drawEnd(ctx, g) {
     text(ctx, r[1], 700, y, 17, '#ffd166');
     text(ctx, r[2], 800, y, 14, '#9fc9d4', false);
     ctx.fillStyle = 'rgba(255,255,255,.14)'; rr(ctx, 420, y + 7, 440, 5, 3); ctx.fill();
-    ctx.fillStyle = '#2a9d8f'; rr(ctx, 420, y + 7, 440 * clamp(1 - i * 0.09, 0.25, 1), 5, 3); ctx.fill();
+    ctx.fillStyle = ['#2a9d8f','#2a9d8f','#ffd166','#7be0c3','#ffb703','#ff8fa3','#ffd166'][i]; rr(ctx, 420, y + 7, 440 * [0.8,0.8,0.68,1,0.5,1,0.86][i], 5, 3); ctx.fill();
   });
   text(ctx, win ? 'ENTER next district · R replay · ESC menu' : 'R try again · ESC menu', W / 2, 586, 17, '#7be0c3', true, 'center');
 }
