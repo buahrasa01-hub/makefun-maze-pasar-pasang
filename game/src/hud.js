@@ -13,9 +13,13 @@ function text(ctx, s, x, y, size = 16, col = '#fff7e6', bold = true, align = 'le
 }
 
 export function drawHud(ctx, g) {
-  panel(ctx, 14, 10, 860, 64);
-  text(ctx, 'PASAR PASANG', 28, 38, 24, '#ffd166');
-  text(ctx, `${g.district.name} · ${g.modeLabel} · ${g.diff.label} · ${g.weather}`, 28, 62, 14, '#bfe8ef', false);
+  // one tidy top bar: title | stats | surge, all inside the panel
+  panel(ctx, 14, 8, 1014, 60);
+  text(ctx, 'PASAR PASANG', 28, 36, 23, '#ffd166');
+  text(ctx, `${g.district.name} · ${g.modeLabel} · ${g.diff.label} · ${g.weather}`, 28, 58, 13.5, '#bfe8ef', false);
+  ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(322, 16); ctx.lineTo(322, 60); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(872, 16); ctx.lineTo(872, 60); ctx.stroke();
   const stats = [
     ['TIME', fmtTime(g.elapsed)], ['STROKES', `${g.strokes}`],
     ['TOKENS', `${g.tokensHeld}/${g.maze.tokens.length}`], ['PEARLS', `${g.pearlsGot}`],
@@ -23,35 +27,40 @@ export function drawHud(ctx, g) {
     ['HEARTS', '♥'.repeat(Math.max(0, g.hearts)) + '♡'.repeat(Math.max(0, g.maxHearts - g.hearts))],
   ];
   stats.forEach((s, i) => {
-    const x = 336 + (i % 3) * 172, y = i < 3 ? 34 : 60;
+    const x = 340 + (i % 3) * 178, y = i < 3 ? 32 : 57;
     text(ctx, s[0], x, y, 11, '#9fc9d4');
-    text(ctx, s[1], x + 62, y, 16, '#fff7e6');
+    text(ctx, s[1], x + 64, y, 16, '#fff7e6');
   });
-  // stamina
-  ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, 888, 18, 120, 12, 6); ctx.fill();
-  ctx.fillStyle = '#7be0c3'; rr(ctx, 888, 18, 120 * clamp(g.stamina, 0, 1), 12, 6); ctx.fill();
-  text(ctx, 'SURGE', 888, 46, 11, '#bfe8ef');
-  if (g.boostT > 0) text(ctx, 'CHILI BOOST!', 888, 66, 14, '#ffb3a0');
+  // surge meter inside the bar, label above the fill
+  text(ctx, g.boostT > 0 ? '🌶 CHILI BOOST!' : 'SURGE', 888, 30, 12, g.boostT > 0 ? '#ffb3a0' : '#bfe8ef');
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, 888, 38, 124, 13, 6); ctx.fill();
+  ctx.fillStyle = g.boostT > 0 ? '#ff8a5c' : '#7be0c3';
+  rr(ctx, 888, 38, 124 * clamp(g.stamina, 0, 1), 13, 6); ctx.fill();
   // ticker
   panel(ctx, 14, H - 52, W - 28, 40, 0.78);
   text(ctx, g.ticker, 28, H - 26, 16, '#ffe9b8', false);
   text(ctx, 'WASD paddle · Shift surge · Space anchor · Click waypoint · P pause · R restart · M mute', W - 28, H - 26, 13, '#9fc9d4', false, 'right');
+  // banner ribbon lives in the gap between HUD and maze — never over the maze
   if (g.bannerT > 0) {
-    ctx.fillStyle = 'rgba(120,40,10,.88)'; rr(ctx, W / 2 - 330, 92, 660, 46, 12); ctx.fill();
-    text(ctx, g.banner, W / 2, 122, 20, '#fff3d6', true, 'center');
+    ctx.font = 'bold 16.5px system-ui,sans-serif';
+    const bw = Math.min(980, ctx.measureText(g.banner).width + 44);
+    const bx = 14, by = 74;
+    ctx.fillStyle = 'rgba(146,52,12,.94)'; rr(ctx, bx, by, bw, 30, 9); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,209,102,.8)'; ctx.lineWidth = 1.6; rr(ctx, bx, by, bw, 30, 9); ctx.stroke();
+    text(ctx, g.banner, bx + 16, by + 21, 16.5, '#fff3d6');
   }
   g.toasts.forEach((t, i) => {
-    panel(ctx, W / 2 - 210, 150 + i * 44, 420, 38, 0.9);
-    text(ctx, `🏆 ${t}`, W / 2, 175 + i * 44, 16, '#ffd166', true, 'center');
+    panel(ctx, W / 2 - 210, 112 + i * 44, 420, 38, 0.92);
+    text(ctx, `🏆 ${t}`, W / 2, 137 + i * 44, 16, '#ffd166', true, 'center');
   });
 }
 
 export function drawSidePanel(ctx, g) {
   const x = g.view.sideX, w = W - x - 12;
-  panel(ctx, x, 86, w, H - 86 - 64);
-  text(ctx, '🌊 TIDE', x + 14, 114, 17, '#7be0c3');
+  panel(ctx, x, 112, w, H - 112 - 64);
+  text(ctx, '🌊 TIDE', x + 14, 140, 17, '#7be0c3');
   // gauge
-  const gx = x + 16, gy = 126, gw = w - 32, gh = 22;
+  const gx = x + 16, gy = 152, gw = w - 32, gh = 22;
   ctx.fillStyle = 'rgba(255,255,255,.15)'; rr(ctx, gx, gy, gw, gh, 8); ctx.fill();
   const grad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
   grad.addColorStop(0, '#8a6a3b'); grad.addColorStop(0.42, '#2a9d8f'); grad.addColorStop(0.72, '#118ab2'); grad.addColorStop(1, '#073b8a');
@@ -78,24 +87,65 @@ export function drawSidePanel(ctx, g) {
 
 export function drawChart(ctx, g, x, y, w) {
   text(ctx, `🗺 CLOTH CHART ${Math.round(g.chartPct * 100)}%`, x, y + 4, 15, '#ffd166');
-  const m = g.maze, cw = w / m.cols, ch = Math.min(cw, 190 / m.rows), ox = x, oy = y + 14;
-  ctx.fillStyle = '#e8d8b0'; rr(ctx, ox - 5, oy - 5, w + 10, ch * m.rows + 10, 8); ctx.fill();
+  const m = g.maze, cw = w / m.cols, ch = Math.min(cw, 178 / m.rows), ox = x, oy = y + 14;
+  const chartH = ch * m.rows;
+  // stitched cloth: parchment, weave lines, dashed seam, corner pins
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, ox - 4, oy - 1, w + 10, chartH + 12, 9); ctx.fill();
+  const cloth = ctx.createLinearGradient(ox, oy, ox + w, oy + chartH);
+  cloth.addColorStop(0, '#f0dfb4'); cloth.addColorStop(0.55, '#e8d8b0'); cloth.addColorStop(1, '#dcc493');
+  ctx.fillStyle = cloth; rr(ctx, ox - 6, oy - 6, w + 12, chartH + 12, 9); ctx.fill();
+  ctx.save(); rr(ctx, ox - 6, oy - 6, w + 12, chartH + 12, 9); ctx.clip();
+  ctx.strokeStyle = 'rgba(160,125,70,.16)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let wx = ox - 6; wx < ox + w + 6; wx += 7) { ctx.moveTo(wx, oy - 6); ctx.lineTo(wx, oy + chartH + 6); }
+  for (let wy = oy - 6; wy < oy + chartH + 6; wy += 7) { ctx.moveTo(ox - 6, wy); ctx.lineTo(ox + w + 6, wy); }
+  ctx.stroke();
+  ctx.restore();
   for (let cy = 0; cy < m.rows; cy++) for (let cx = 0; cx < m.cols; cx++) {
     const seen = g.chart.has(cx + ',' + cy);
-    ctx.fillStyle = seen ? (m.cells[cy][cx].tideZone ? '#7fc4bd' : '#2a7f8f') : '#cbb98d';
+    ctx.fillStyle = seen ? (m.cells[cy][cx].tideZone ? '#7fc4bd' : '#2a7f8f') : 'rgba(190,165,115,.55)';
     ctx.fillRect(ox + cx * cw + 0.5, oy + cy * ch + 0.5, cw - 1, ch - 1);
   }
+  // inked route stitched in red thread
+  if (g.route && g.route.length > 1) {
+    ctx.strokeStyle = 'rgba(190,45,45,.85)'; ctx.lineWidth = 1.7;
+    ctx.setLineDash([4, 3]); ctx.lineCap = 'round';
+    ctx.beginPath();
+    g.route.forEach((p, i) => {
+      const px = ox + (p[0] + 0.5) * cw, py = oy + (p[1] + 0.5) * ch;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  // dashed seam + corner pins
+  ctx.strokeStyle = 'rgba(146,95,40,.9)'; ctx.lineWidth = 1.8;
+  ctx.setLineDash([6, 4]); rr(ctx, ox - 2, oy - 2, w + 4, chartH + 4, 7); ctx.stroke(); ctx.setLineDash([]);
+  for (const [pinX, pinY] of [[ox - 1, oy - 1], [ox + w + 1, oy - 1], [ox - 1, oy + chartH + 1], [ox + w + 1, oy + chartH + 1]]) {
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(pinX, pinY, 4.2, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(pinX - 1.3, pinY - 1.3, 1.5, 0, 7); ctx.fill();
+  }
+  // compass rose
+  const compX = ox + w - 15, compY = oy + 15;
+  ctx.fillStyle = 'rgba(90,60,20,.9)';
+  ctx.beginPath();
+  ctx.moveTo(compX, compY - 11); ctx.lineTo(compX + 3.4, compY); ctx.lineTo(compX, compY + 11); ctx.lineTo(compX - 3.4, compY);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(compX - 11, compY); ctx.lineTo(compX, compY - 3.4); ctx.lineTo(compX + 11, compY); ctx.lineTo(compX, compY + 3.4);
+  ctx.closePath(); ctx.fill();
+  text(ctx, 'N', compX, compY - 14, 10, '#5a3c14', true, 'center');
   const dot = (cx, cy, col, r = 3.4) => {
     ctx.fillStyle = col; ctx.beginPath();
     ctx.arc(ox + (cx + 0.5) * cw, oy + (cy + 0.5) * ch, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,45,10,.7)'; ctx.lineWidth = 1; ctx.stroke();
   };
-  if (g.chart.has(m.exit[0] + ',' + m.exit[1])) dot(m.exit[0], m.exit[1], '#e63946', 4.6);
+  if (g.chart.has(m.exit[0] + ',' + m.exit[1])) dot(m.exit[0], m.exit[1], '#e63946', 5);
   m.tokens.forEach(t => { if (!t.taken && g.chart.has(t.x + ',' + t.y)) dot(t.x, t.y, '#ffb703'); });
   g.wardens.forEach(wd => dot(Math.floor(wd.px), Math.floor(wd.py), '#5a189a', 3));
-  dot(Math.floor(g.player.px), Math.floor(g.player.py), '#ffffff', 4.4);
-  ctx.strokeStyle = '#e4572e'; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.arc(ox + g.player.px * cw, oy + g.player.py * ch, 6, 0, 7); ctx.stroke();
-  const ly = oy + ch * m.rows + 26;
+  dot(Math.floor(g.player.px), Math.floor(g.player.py), '#ffffff', 4.6);
+  ctx.strokeStyle = '#e4572e'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(ox + g.player.px * cw, oy + g.player.py * ch, 7, 0, 7); ctx.stroke();
+  const ly = oy + chartH + 26;
   text(ctx, '⚪ you  🔴 exit  🟡 token  🟣 warden', x, ly, 12, '#bfe8ef', false);
   text(ctx, `Par ${fmtTime(g.district.parTime)} · ${g.district.parStrokes} strokes`, x, ly + 22, 13, '#ffe9b8', false);
   if (g.best) text(ctx, `Best ${fmtTime(g.best.time)} · ${g.best.strokes} strokes`, x, ly + 44, 13, '#7be0c3', false);

@@ -3,7 +3,7 @@ import { W, H } from './config.js';
 import { clamp } from './util.js';
 
 export function viewFor(maze) {
-  const padX = 24, top = 86, bottom = 64, side = 252;
+  const padX = 24, top = 112, bottom = 58, side = 252;
   const aw = W - side - padX * 2, ah = H - top - bottom;
   const cell = Math.min(aw / maze.cols, ah / maze.rows);
   return { cell, ox: padX + (aw - cell * maze.cols) / 2, oy: top + (ah - cell * maze.rows) / 2, sideX: W - side + 8 };
@@ -59,11 +59,19 @@ function drawCellWater(ctx, g, v, x, y) {
   else { wg.addColorStop(0, '#2aa7a4'); wg.addColorStop(1, '#17808c'); }
   ctx.fillStyle = wg;
   ctx.fillRect(px, py, s, s);
-  // lantern reflections + sparkle (deterministic hash per cell)
+  // lantern reflections: broken vertical gold streaks + sparkle (hash per cell)
   const hash = ((x * 73856093) ^ (y * 19349663)) >>> 0;
-  ctx.fillStyle = 'rgba(255,205,110,.13)';
+  if (hash % 3 === 0) {
+    const rx = px + s * (0.18 + (hash % 60) / 100);
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = `rgba(255,${190 + i * 12},95,${0.30 - i * 0.055})`;
+      const wob = Math.sin(g.time * 2.2 + hash + i * 1.7) * s * 0.035;
+      ctx.fillRect(rx + wob - s * (0.10 - i * 0.016), py + s * (0.14 + i * 0.21), s * (0.20 - i * 0.032), Math.max(1.8, s * 0.045));
+    }
+  }
+  ctx.fillStyle = 'rgba(255,205,110,.16)';
   ctx.fillRect(px + (hash % Math.max(4, s - 8)), py + ((hash >> 5) % Math.max(4, s - 6)), Math.max(5, s * 0.2), 2.2);
-  ctx.fillStyle = 'rgba(210,245,255,.35)';
+  ctx.fillStyle = 'rgba(210,245,255,.38)';
   ctx.fillRect(px + ((hash >> 9) % Math.max(4, s - 10)), py + ((hash >> 13) % Math.max(4, s - 6)), Math.max(4, s * 0.14), 1.8);
   if (hash % 11 === 0) { // lily pad
     ctx.fillStyle = 'rgba(46,160,90,.85)';
@@ -77,10 +85,21 @@ function drawCellWater(ctx, g, v, x, y) {
   ctx.moveTo(px + 3, py + s * 0.62 + Math.sin(ph) * 1.6);
   ctx.quadraticCurveTo(px + s / 2, py + s * 0.62 + Math.cos(ph) * 2.4, px + s - 3, py + s * 0.62 + Math.sin(ph + 1) * 1.6);
   ctx.stroke();
-  if (c.current.dx && c.tideZone > 0 && (x + y) % 3 === 0) {
-    ctx.fillStyle = 'rgba(255,255,220,.55)';
-    const cx = px + s / 2, cy = py + s * 0.72, d = c.current.dx;
-    ctx.beginPath(); ctx.moveTo(cx + d * s * 0.22, cy); ctx.lineTo(cx - d * s * 0.1, cy - s * 0.13); ctx.lineTo(cx - d * s * 0.1, cy + s * 0.13); ctx.fill();
+  if (c.current.dx && c.tideZone > 0) {
+    // animated current: two drifting chevrons + foam streaks, direction = flow
+    const d = c.current.dx;
+    for (let i = 0; i < 2; i++) {
+      const drift = ((g.time * 0.55 + i * 0.5 + (x * 0.13 + y * 0.07)) % 1);
+      const cx = px + s * (d > 0 ? 0.16 + drift * 0.68 : 0.84 - drift * 0.68);
+      const cy = py + s * (0.30 + i * 0.42);
+      ctx.strokeStyle = `rgba(235,255,240,${0.62 - drift * 0.3})`;
+      ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - d * s * 0.13, cy - s * 0.13);
+      ctx.lineTo(cx + d * s * 0.10, cy);
+      ctx.lineTo(cx - d * s * 0.13, cy + s * 0.13);
+      ctx.stroke();
+    }
   }
 }
 
@@ -213,29 +232,51 @@ export function drawMaze(ctx, g) {
     ctx.fillStyle = 'rgba(255,210,110,.9)';
     ctx.beginPath(); ctx.moveTo(px, py - v.cell * 0.34); ctx.lineTo(px + v.cell * 0.26, py); ctx.lineTo(px, py + v.cell * 0.34); ctx.lineTo(px - v.cell * 0.26, py); ctx.fill();
   }
-  const [ex, ey] = cellXY(v, m.exit[0], m.exit[1]);
-  const pulse = 1 + Math.sin(g.time * 4) * 0.12;
-  const es = v.cell;
-  ctx.fillStyle = 'rgba(255,215,90,.38)'; ctx.beginPath(); ctx.arc(ex, ey, es * 0.78 * pulse, 0, 7); ctx.fill();
+  const [ex0, ey0] = cellXY(v, m.exit[0], m.exit[1]);
+  const pulse = 1 + Math.sin(g.time * 4) * 0.10;
+  const es = v.cell * 1.34;              // gate overflows its cell: the goal must read at a glance
+  const ex = ex0, ey = ey0 - v.cell * 0.38; // lifted so the roof/sign never clip the maze edge
+  // beacon: light column + double glow ring
+  const beam = ctx.createLinearGradient(0, ey - es * 1.5, 0, ey);
+  beam.addColorStop(0, 'rgba(255,220,120,0)'); beam.addColorStop(1, 'rgba(255,220,120,.30)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(ex - es * 0.16, ey); ctx.lineTo(ex - es * 0.42, ey - es * 1.5);
+  ctx.lineTo(ex + es * 0.42, ey - es * 1.5); ctx.lineTo(ex + es * 0.16, ey);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,215,90,.34)'; ctx.beginPath(); ctx.arc(ex, ey, es * 0.86 * pulse, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,230,150,.85)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(ex, ey, es * 0.72 * pulse, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,190,80,.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(ex, ey, es * 0.92 * pulse, 0, 7); ctx.stroke();
   // harbour gate: two posts, tiled roof, hanging EXIT sign + lanterns
+  ctx.fillStyle = 'rgba(2,24,32,.45)';
+  ctx.beginPath(); ctx.ellipse(ex, ey + es * 0.52, es * 0.62, es * 0.14, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#7a2e1d';
-  ctx.fillRect(ex - es * 0.42, ey - es * 0.3, es * 0.13, es * 0.78);
-  ctx.fillRect(ex + es * 0.29, ey - es * 0.3, es * 0.13, es * 0.78);
+  ctx.fillRect(ex - es * 0.44, ey - es * 0.30, es * 0.14, es * 0.82);
+  ctx.fillRect(ex + es * 0.30, ey - es * 0.30, es * 0.14, es * 0.82);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(ex - es * 0.44, ey - es * 0.30, es * 0.14, es * 0.07);
+  ctx.fillRect(ex + es * 0.30, ey - es * 0.30, es * 0.14, es * 0.07);
   ctx.fillStyle = '#b3402a';
   ctx.beginPath();
-  ctx.moveTo(ex - es * 0.62, ey - es * 0.28); ctx.quadraticCurveTo(ex, ey - es * 0.72, ex + es * 0.62, ey - es * 0.28);
-  ctx.lineTo(ex + es * 0.5, ey - es * 0.16); ctx.quadraticCurveTo(ex, ey - es * 0.5, ex - es * 0.5, ey - es * 0.16);
+  ctx.moveTo(ex - es * 0.68, ey - es * 0.28); ctx.quadraticCurveTo(ex, ey - es * 0.80, ex + es * 0.68, ey - es * 0.28);
+  ctx.lineTo(ex + es * 0.55, ey - es * 0.14); ctx.quadraticCurveTo(ex, ey - es * 0.56, ex - es * 0.55, ey - es * 0.14);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,220,150,.8)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(ex - es * 0.62, ey - es * 0.28); ctx.quadraticCurveTo(ex, ey - es * 0.72, ex + es * 0.62, ey - es * 0.28); ctx.stroke();
-  ctx.fillStyle = '#ffd75e'; rr(ctx, ex - es * 0.34, ey - es * 0.18, es * 0.68, es * 0.4, 6); ctx.fill();
-  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2; rr(ctx, ex - es * 0.34, ey - es * 0.18, es * 0.68, es * 0.4, 6); ctx.stroke();
-  ctx.fillStyle = '#7a2e00'; ctx.font = `bold ${Math.max(11, es * 0.34)}px sans-serif`; ctx.textAlign = 'center';
-  ctx.fillText('EXIT', ex, ey + es * 0.12); ctx.textAlign = 'left';
+  ctx.strokeStyle = 'rgba(255,220,150,.9)'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(ex - es * 0.68, ey - es * 0.28); ctx.quadraticCurveTo(ex, ey - es * 0.80, ex + es * 0.68, ey - es * 0.28); ctx.stroke();
+  ctx.fillStyle = '#ffd75e'; rr(ctx, ex - es * 0.38, ey - es * 0.16, es * 0.76, es * 0.46, 7); ctx.fill();
+  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2.6; rr(ctx, ex - es * 0.38, ey - es * 0.16, es * 0.76, es * 0.46, 7); ctx.stroke();
+  ctx.fillStyle = '#7a2e00'; ctx.font = `bold ${Math.max(14, es * 0.40)}px sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText('EXIT', ex, ey + es * 0.17); ctx.textAlign = 'left';
   for (const side of [-1, 1]) {
-    const lx = ex + side * es * 0.52, ly = ey + es * 0.02 + Math.sin(g.time * 3 + side) * 1.6;
-    ctx.fillStyle = 'rgba(255,190,80,.45)'; ctx.beginPath(); ctx.arc(lx, ly, es * 0.2, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.ellipse(lx, ly, es * 0.09, es * 0.12, 0, 0, 7); ctx.fill();
+    const lx = ex + side * es * 0.58, ly = ey + es * 0.06 + Math.sin(g.time * 3 + side) * 2;
+    ctx.strokeStyle = 'rgba(60,30,5,.8)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(ex + side * es * 0.37, ey - es * 0.18); ctx.lineTo(lx, ly - es * 0.12); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,190,80,.5)'; ctx.beginPath(); ctx.arc(lx, ly, es * 0.24, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.ellipse(lx, ly, es * 0.11, es * 0.15, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,70,0,.6)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(lx, ly, es * 0.11, es * 0.15, 0, 0, 7); ctx.stroke();
   }
   const bob = Math.sin(g.time * 3) * 2;
   for (const t of m.tokens) if (!t.taken) {
@@ -267,6 +308,36 @@ export function drawMaze(ctx, g) {
 
 export function drawBoat(ctx, g, px, py, dir, opts = {}) {
   const s = g.view.cell, scale = opts.scale || 1;
+  if (opts.hero) {
+    // focal point: pulsing lantern ring + foam wake trailing the hero boat
+    const ring = 1 + Math.sin(g.time * 3.4) * 0.07;
+    ctx.save(); ctx.translate(px, py);
+    ctx.fillStyle = 'rgba(255,205,95,.20)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.92 * ring, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,224,140,.95)'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.82 * ring, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,190,90,.55)'; ctx.lineWidth = 2;
+    ctx.setLineDash([7, 7]); ctx.lineDashOffset = -g.time * 26;
+    ctx.beginPath(); ctx.arc(0, 0, s * 1.02 * ring, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.rotate(dir);
+    for (let i = 0; i < 3; i++) {
+      const t = i / 3, spread = s * (0.30 + t * 0.55), back = -s * (0.55 + t * 1.05);
+      ctx.strokeStyle = `rgba(225,250,255,${0.75 - t * 0.42})`;
+      ctx.lineWidth = 3.4 - t * 1.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(back + s * 0.28, -spread * 0.42);
+      ctx.quadraticCurveTo(back, 0, back + s * 0.28, spread * 0.42);
+      ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${0.55 - t * 0.3})`;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(back + Math.sin(g.time * 5 + i * 2 + side) * 3, side * spread * 0.5, s * (0.055 - t * 0.018), 0, 7);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
   ctx.save(); ctx.translate(px, py); ctx.rotate(dir); ctx.scale(scale, scale);
   ctx.fillStyle = 'rgba(0,0,0,.3)';
   ctx.beginPath(); ctx.ellipse(2, 4, s * 0.42, s * 0.2, 0, 0, 7); ctx.fill();
