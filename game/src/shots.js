@@ -29,7 +29,7 @@ export function applyShot(g, shot, startRun) {
     const at = stageOnPath(g, 0.55, 0.58, 0.3, 0.78);
     // stage the warden ahead on the route, vision cone toward the hero
     if (g.wardens[0]) {
-      const wp = path[Math.max(at - 6, 0)];
+      const wp = path[Math.max(at - 11, 0)];
       g.wardens[0].px = wp[0] + 0.5; g.wardens[0].py = wp[1] + 0.5;
       g.wardens[0].dir = Math.atan2(g.player.py - g.wardens[0].py, g.player.px - g.wardens[0].px);
       g.wardens[0].state = 'patrol';
@@ -44,9 +44,9 @@ export function applyShot(g, shot, startRun) {
     g.elapsed = 74; g.strokes = 231; g.pearlsGot = 9; g.tokensHeld = 1;
     g.score = 845; g.boostT = 4; g.stamina = 0.72;
     g.ghost = path;
-    g.banner = '🔔 Tide bell — flood coming! Shallow channels will fill.';
+    g.banner = 'Tide bell — flood coming! Shallow channels will fill.';
     g.bannerT = 99;
-    g.ticker = '🌊 Shallow channels flood — new routes open! Warden spotted near Spice Row…';
+    g.ticker = 'Shallow channels flood — new routes open! Warden spotted near Spice Row…';
     g.state = 'play';
     return;
   }
@@ -63,8 +63,8 @@ export function applyShot(g, shot, startRun) {
     g.tide.level = 0.8; g.tide.phase = Math.asin(2 * 0.8 - 1);
     g.elapsed = 118; g.strokes = 402; g.pearlsGot = 14; g.tokensHeld = 2;
     g.score = 1320; g.weather = 'clear';
-    g.ticker = '🗺 Chart 80% inked — the EXIT gate is marked. Deep flood: mudflat shortcuts open!';
-    g.banner = '🌊 DEEP FLOOD — every channel is open. Ride the current!';
+    g.ticker = 'Chart 80% inked — the EXIT gate is marked. Deep flood: mudflat shortcuts open!';
+    g.banner = 'DEEP FLOOD — every channel is open. Ride the current!';
     g.bannerT = 99;
     g.state = 'play';
     return;
@@ -80,7 +80,7 @@ export function applyShot(g, shot, startRun) {
     g.chartPct = 1;
     g.elapsed = 96; g.strokes = 318; g.pearlsGot = 17; g.tokensHeld = 1;
     g.hearts = 3; g.score = 2140; g.stars = 3; g.weather = 'clear';
-    g.ticker = '🏮 Batik Bend cleared under par — three stars, captain!';
+    g.ticker = 'Batik Bend cleared under par — three stars, captain!';
     g.state = 'win';
   }
 }

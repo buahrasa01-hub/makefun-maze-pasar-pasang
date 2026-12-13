@@ -240,7 +240,7 @@ function draw() {
   drawWardens(ctx, g);
   const px = g.view.ox + g.player.px * g.view.cell, py = g.view.oy + g.player.py * g.view.cell;
   if (!(g.hurtT > 0 && Math.floor(g.time * 10) % 2)) {
-    drawBoat(ctx, g, px, py, g.player.dir, { lantern: true, hero: true, scale: 1.74 });
+    drawBoat(ctx, g, px, py, g.player.dir, { lantern: true, hero: true, scale: 1.78, hull: '#6e3f16', trim: '#e4572e', shirt: '#2a9d8f' });
   }
   drawWeather(ctx, g);
   if (g.state === 'menu') drawMenu(ctx, g);
@@ -260,6 +260,10 @@ input.attach(canvas, (px, py) => {
         g.selDistrict = i; sound.click(); startRun(i, g.selMode, g.selDiff);
       }
     });
+    const dx8 = 96 + 3 * 178, dy8 = 272 + 118; // Daily Seed card
+    if (px >= dx8 && px <= dx8 + 164 && py >= dy8 && py <= dy8 + 102) {
+      g.selMode = 1; sound.click(); startRun(g.selDistrict, 1, g.selDiff);
+    }
     return null;
   }
   if (!g.view) return null;

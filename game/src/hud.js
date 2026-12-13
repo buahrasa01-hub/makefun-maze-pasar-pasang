@@ -32,7 +32,7 @@ export function drawHud(ctx, g) {
     text(ctx, s[1], x + 64, y, 16, '#fff7e6');
   });
   // surge meter inside the bar, label above the fill
-  text(ctx, g.boostT > 0 ? '🌶 CHILI BOOST!' : 'SURGE', 888, 30, 12, g.boostT > 0 ? '#ffb3a0' : '#bfe8ef');
+  text(ctx, g.boostT > 0 ? 'CHILI BOOST!' : 'SURGE', 888, 30, 12, g.boostT > 0 ? '#ffb3a0' : '#bfe8ef');
   ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, 888, 38, 124, 13, 6); ctx.fill();
   ctx.fillStyle = g.boostT > 0 ? '#ff8a5c' : '#7be0c3';
   rr(ctx, 888, 38, 124 * clamp(g.stamina, 0, 1), 13, 6); ctx.fill();
@@ -41,7 +41,7 @@ export function drawHud(ctx, g) {
   text(ctx, g.ticker, 28, H - 26, 16, '#ffe9b8', false);
   text(ctx, 'WASD paddle · Shift surge · Space anchor · Click waypoint · P pause · R restart · M mute', W - 28, H - 26, 13, '#9fc9d4', false, 'right');
   // banner ribbon lives in the gap between HUD and maze — never over the maze
-  if (g.bannerT > 0) {
+  if (g.bannerT > 0 && g.state === 'play') {
     ctx.font = 'bold 16.5px system-ui,sans-serif';
     const bw = Math.min(980, ctx.measureText(g.banner).width + 44);
     const bx = 14, by = 74;
@@ -51,14 +51,14 @@ export function drawHud(ctx, g) {
   }
   g.toasts.forEach((t, i) => {
     panel(ctx, W / 2 - 210, 112 + i * 44, 420, 38, 0.92);
-    text(ctx, `🏆 ${t}`, W / 2, 137 + i * 44, 16, '#ffd166', true, 'center');
+    text(ctx, `★ ${t}`, W / 2, 137 + i * 44, 16, '#ffd166', true, 'center');
   });
 }
 
 export function drawSidePanel(ctx, g) {
   const x = g.view.sideX, w = W - x - 12;
   panel(ctx, x, 112, w, H - 112 - 64);
-  text(ctx, '🌊 TIDE', x + 14, 140, 17, '#7be0c3');
+  text(ctx, 'TIDE', x + 14, 140, 17, '#7be0c3');
   // gauge
   const gx = x + 16, gy = 152, gw = w - 32, gh = 22;
   ctx.fillStyle = 'rgba(255,255,255,.15)'; rr(ctx, gx, gy, gw, gh, 8); ctx.fill();
@@ -86,7 +86,7 @@ export function drawSidePanel(ctx, g) {
 }
 
 export function drawChart(ctx, g, x, y, w) {
-  text(ctx, `🗺 CLOTH CHART ${Math.round(g.chartPct * 100)}%`, x, y + 4, 15, '#ffd166');
+  text(ctx, `CLOTH CHART ${Math.round(g.chartPct * 100)}%`, x, y + 4, 15, '#ffd166');
   const m = g.maze, cw = w / m.cols, ch = Math.min(cw, 178 / m.rows), ox = x, oy = y + 14;
   const chartH = ch * m.rows;
   // stitched cloth: parchment, weave lines, dashed seam, corner pins
@@ -146,7 +146,11 @@ export function drawChart(ctx, g, x, y, w) {
   ctx.strokeStyle = '#e4572e'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(ox + g.player.px * cw, oy + g.player.py * ch, 7, 0, 7); ctx.stroke();
   const ly = oy + chartH + 26;
-  text(ctx, '⚪ you  🔴 exit  🟡 token  🟣 warden', x, ly, 12, '#bfe8ef', false);
+  [['#ffffff','you'],['#e63946','exit'],['#ffb703','token'],['#9d4edd','warden']].forEach((d, i) => {
+    ctx.fillStyle = d[0]; ctx.beginPath(); ctx.arc(x + 6 + i * 52, ly - 4, 5, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1; ctx.stroke();
+    text(ctx, d[1], x + 15 + i * 52, ly, 11.5, '#bfe8ef', false);
+  });
   text(ctx, `Par ${fmtTime(g.district.parTime)} · ${g.district.parStrokes} strokes`, x, ly + 22, 13, '#ffe9b8', false);
   if (g.best) text(ctx, `Best ${fmtTime(g.best.time)} · ${g.best.strokes} strokes`, x, ly + 44, 13, '#7be0c3', false);
   text(ctx, `Score ${g.score}`, x, ly + 70, 17, '#ffd166');
@@ -157,8 +161,8 @@ export function drawMenu(ctx, g) {
   panel(ctx, 60, 96, 760, 520, 0.96);
   text(ctx, 'PASAR PASANG', 96, 162, 54, '#ffd166');
   text(ctx, 'The Tide-Market Maze — paddle the floating market before the tide rewrites it.', 96, 194, 17, '#dff6fa', false);
-  text(ctx, '🌊 Tide floods & drains channels · 🗝 brass tokens open stall-gates · 👮 wardens patrol', 96, 222, 15, '#ffe9b8', false);
-  text(ctx, '🗺 your cloth chart inks in as you explore · ⏱ every run timed & counted', 96, 246, 15, '#ffe9b8', false);
+  text(ctx, 'Tide floods & drains channels · brass tokens open stall-gates · wardens patrol', 96, 222, 15, '#ffe9b8', false);
+  text(ctx, 'Your cloth chart inks in as you explore · every run timed & counted', 96, 246, 15, '#ffe9b8', false);
   DISTRICTS.forEach((d, i) => {
     const x = 96 + (i % 4) * 178, y = 272 + Math.floor(i / 4) * 118;
     const sel = g.selDistrict === i;
@@ -174,7 +178,7 @@ export function drawMenu(ctx, g) {
     ctx.fillStyle = d.palette[0];
     for (let j = 0; j < 9; j++) { ctx.beginPath(); ctx.arc(x + 16 + j * 16.5, y + 28, 5, 0, 7); ctx.fill(); }
     text(ctx, `${i + 1}. ${d.name}`, x + 10, y + 48, 15, sel ? '#3a2400' : '#fff7e6');
-    text(ctx, `${d.w}×${d.h} · ${d.tokens}🗝 ${d.wardens}👮`, x + 10, y + 70, 13, sel ? '#5a3d00' : '#bfe8ef', false);
+    text(ctx, `${d.w}×${d.h} · ${d.tokens}K · ${d.wardens}W`, x + 10, y + 70, 12.5, sel ? '#5a3d00' : '#bfe8ef', false);
     // mini cloth-chart glyph: teal cells + golden route thread
     const mx = x + 114, my = y + 56, mw = 42, mh = 38;
     ctx.fillStyle = sel ? 'rgba(10,70,84,.92)' : 'rgba(8,50,66,.9)';
@@ -195,6 +199,19 @@ export function drawMenu(ctx, g) {
     const stars = (g.save.stars || {})[d.id] || 0;
     text(ctx, '★'.repeat(stars) + '☆'.repeat(3 - stars), x + 10, y + 92, 16, sel ? '#b36b00' : '#ffd166');
   });
+  { // 8th slot: Daily Seed shortcut card (click handled in main.js)
+    const x = 96 + 3 * 178, y = 272 + 118;
+    ctx.fillStyle = 'rgba(20,90,110,.92)'; rr(ctx, x, y, 164, 102, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,209,102,.75)'; ctx.lineWidth = 1.8; rr(ctx, x, y, 164, 102, 12); ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x + 132, y + 30, 17, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,190,80,.35)'; ctx.beginPath(); ctx.arc(x + 132, y + 30, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7a2e00'; ctx.font = 'bold 17px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('13', x + 132, y + 36); ctx.textAlign = 'left';
+    text(ctx, 'DAILY SEED', x + 12, y + 34, 17, '#ffd166');
+    text(ctx, 'A fresh maze every', x + 12, y + 56, 13.5, '#dff6fa', false);
+    text(ctx, 'morning. Same tide', x + 12, y + 74, 13.5, '#dff6fa', false);
+    text(ctx, 'for every captain.', x + 12, y + 92, 13.5, '#dff6fa', false);
+  }
   text(ctx, `Mode: ${MODES.map((m, i) => (g.selMode === i ? '▶' : '') + m.label).join('   ')}   (Tab)`, 96, 536, 16);
   text(ctx, `Difficulty: ${['Calm', 'Brisk', 'Storm'].map(d => (g.selDiff === d ? '▶' : '') + d).join('   ')}   (Q)`, 96, 564, 16);
   text(ctx, 'ENTER / click district to launch · WASD paddle · Shift surge · Space anchor', 96, 596, 15, '#7be0c3');
@@ -225,7 +242,7 @@ export function drawMenu(ctx, g) {
   }
   text(ctx, 'Paddle to the glowing harbour gate', gx, gy + 86, 16, '#eaf7fa', false, 'center');
   // tide gauge visual
-  text(ctx, '🌊 THE TIDE REWRITES THE MAZE', 872, 344, 16, '#7be0c3');
+  text(ctx, 'THE TIDE REWRITES THE MAZE', 872, 344, 16, '#7be0c3');
   const tx = 872, ty = 356, tw = 320;
   ctx.fillStyle = 'rgba(255,255,255,.15)'; rr(ctx, tx, ty, tw, 20, 8); ctx.fill();
   const tg = ctx.createLinearGradient(tx, 0, tx + tw, 0);
@@ -240,16 +257,17 @@ export function drawMenu(ctx, g) {
   text(ctx, 'deep 72%', tx + tw - 4, ty + 40, 12.5, '#8ecae6', false, 'right');
   // three icon rules
   const rules = [
-    ['🗝', 'Brass tokens open chained stall-gates'],
-    ['👮', 'Wardens see in cones — avoid them!'],
-    ['🗺', 'Ink 100% of the cloth chart for glory'],
-    ['🌶', 'Chili boosts · ⚓ anchor brakes the current'],
+    ['KEY', 'Brass tokens open chained stall-gates'],
+    ['!', 'Wardens see in cones — avoid them!'],
+    ['MAP', 'Ink 100% of the cloth chart for glory'],
+    ['HOT', 'Chili boosts · anchor brakes the current'],
   ];
   rules.forEach((r, i) => {
     const ry = 438 + i * 42;
     ctx.fillStyle = 'rgba(255,255,255,.09)'; rr(ctx, 866, ry - 24, 332, 36, 9); ctx.fill();
-    text(ctx, r[0], 880, ry, 19);
-    text(ctx, r[1], 912, ry, 14.5, '#eaf7fa', false);
+    ctx.fillStyle = 'rgba(255,209,102,.92)'; rr(ctx, 876, ry - 19, 44, 26, 7); ctx.fill();
+    text(ctx, r[0], 898, ry, 12.5, '#5a3d00', true, 'center');
+    text(ctx, r[1], 930, ry, 14.5, '#eaf7fa', false);
   });
   text(ctx, '7 districts · Daily Seed · Endless Tide', gx, 598, 15, '#ffd166', true, 'center');
 }
@@ -271,9 +289,18 @@ export function drawEnd(ctx, g) {
     ctx.fillStyle = ['#ffcf6e', '#ff8fa3', '#7be0c3'][i % 3];
     ctx.beginPath(); ctx.ellipse(lx, ly, 9, 12, 0, 0, 7); ctx.fill();
   }
-  panel(ctx, 320, 110, 640, 500, 0.96);
+  panel(ctx, 320, 110, 640, 500, 0.97);
+  ctx.strokeStyle = 'rgba(255,220,150,.65)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(336, 122);
+  ctx.quadraticCurveTo(W / 2, 138, 944, 122); ctx.stroke();
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8, lx = 360 + t * 560, ly = 120 + Math.sin(t * Math.PI) * 11;
+    ctx.fillStyle = 'rgba(255,190,80,.35)'; ctx.beginPath(); ctx.arc(lx, ly + 7, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = ['#ffcf6e', '#ff8fa3', '#7be0c3'][i % 3];
+    ctx.beginPath(); ctx.ellipse(lx, ly + 7, 6, 8, 0, 0, 7); ctx.fill();
+  }
   const win = g.state === 'win';
-  text(ctx, win ? '🏮 GATE REACHED!' : '🌊 THE TIDE TAKES YOU', W / 2, 186, 42, win ? '#ffd166' : '#ff9e9e', true, 'center');
+  text(ctx, win ? 'GATE REACHED!' : 'THE TIDE TAKES YOU', W / 2, 186, 42, win ? '#ffd166' : '#ff9e9e', true, 'center');
   text(ctx, `${g.district.name} · ${g.modeLabel} · ${g.diff.label}`, W / 2, 222, 17, '#bfe8ef', false, 'center');
   if (win) {
     ctx.save();
@@ -310,7 +337,7 @@ export function drawEnd(ctx, g) {
 export function drawPause(ctx) {
   ctx.fillStyle = 'rgba(4,20,30,.62)'; ctx.fillRect(0, 0, W, H);
   panel(ctx, 440, 260, 400, 190, 0.95);
-  text(ctx, '⏸ PAUSED', W / 2, 330, 36, '#ffd166', true, 'center');
+  text(ctx, 'PAUSED', W / 2, 330, 36, '#ffd166', true, 'center');
   text(ctx, 'P resume · R restart · ESC menu', W / 2, 380, 16, '#dff6fa', false, 'center');
 }
 export { panel, text };
