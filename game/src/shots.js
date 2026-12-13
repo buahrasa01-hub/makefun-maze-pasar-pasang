@@ -29,7 +29,14 @@ export function applyShot(g, shot, startRun) {
     const at = stageOnPath(g, 0.55, 0.58, 0.3, 0.78);
     // stage the warden ahead on the route, vision cone toward the hero
     if (g.wardens[0]) {
-      const wp = path[Math.max(at - 11, 0)];
+      // stage warden fully in frame, upper-right of hero (never clipped by banner)
+      let wp = path[Math.max(at - 11, 0)], bd = 1e9;
+      for (let i = Math.max(0, at - 16); i < Math.min(path.length, at + 16); i++) {
+        const q = path[i];
+        if (Math.hypot(q[0] - g.player.px, q[1] - g.player.py) < 3.2) continue;
+        const d = (q[0] - g.maze.cols * 0.80) ** 2 + (q[1] - g.maze.rows * 0.34) ** 2;
+        if (d < bd) { bd = d; wp = q; }
+      }
       g.wardens[0].px = wp[0] + 0.5; g.wardens[0].py = wp[1] + 0.5;
       g.wardens[0].dir = Math.atan2(g.player.py - g.wardens[0].py, g.player.px - g.wardens[0].px);
       g.wardens[0].state = 'patrol';

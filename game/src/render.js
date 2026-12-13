@@ -261,19 +261,19 @@ export function drawMaze(ctx, g) {
     // objective thread: the way onward reads as a dotted cream route with
     // chevrons pointing to the gate (ghost = your best route, replayed)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(6,40,50,.45)'; ctx.lineWidth = 5; ctx.setLineDash([1, 9]);
+    ctx.strokeStyle = 'rgba(4,36,44,.72)'; ctx.lineWidth = 7; ctx.setLineDash([1, 10]);
     ctx.beginPath();
     g.ghost.forEach((p, i) => { const [px, py] = cellXY(v, p[0], p[1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,246,214,.88)'; ctx.lineWidth = 3.2;
+    ctx.strokeStyle = 'rgba(123,224,195,.96)'; ctx.lineWidth = 4.6;
     ctx.beginPath();
     g.ghost.forEach((p, i) => { const [px, py] = cellXY(v, p[0], p[1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
     ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = 'rgba(255,209,102,.95)'; ctx.lineWidth = 2.6;
-    for (let i = 4; i < g.ghost.length - 1; i += 6) {
+    for (let i = 3; i < g.ghost.length - 1; i += 5) {
       const [ax, ay] = cellXY(v, g.ghost[i][0], g.ghost[i][1]);
       const [bx, by] = cellXY(v, g.ghost[i + 1][0], g.ghost[i + 1][1]);
-      const a = Math.atan2(by - ay, bx - ax), r = Math.max(5, v.cell * 0.16);
+      const a = Math.atan2(by - ay, bx - ax), r = Math.max(7, v.cell * 0.22);
       ctx.beginPath();
       ctx.moveTo(ax - Math.cos(a - 0.65) * r, ay - Math.sin(a - 0.65) * r);
       ctx.lineTo(ax + Math.cos(a) * r * 0.7, ay + Math.sin(a) * r * 0.7);
@@ -328,7 +328,7 @@ export function drawMaze(ctx, g) {
   }
   const [ex0, ey0] = cellXY(v, m.exit[0], m.exit[1]);
   const pulse = 1 + Math.sin(g.time * 4) * 0.10;
-  const es = v.cell * 1.44;              // gate overflows its cell: the goal must read at a glance
+  const es = v.cell * 1.40;              // gate overflows its cell: the goal must read at a glance
   const ex = ex0 - v.cell * 0.28, ey = ey0 - v.cell * 1.12; // lifted so the roof/sign never clip the maze edge
   // beacon: light column + double glow ring
   const beam = ctx.createLinearGradient(0, ey - es * 1.5, 0, ey);
@@ -338,9 +338,9 @@ export function drawMaze(ctx, g) {
   ctx.moveTo(ex - es * 0.16, ey); ctx.lineTo(ex - es * 0.42, ey - es * 1.5);
   ctx.lineTo(ex + es * 0.42, ey - es * 1.5); ctx.lineTo(ex + es * 0.16, ey);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,215,90,.22)'; ctx.beginPath(); ctx.arc(ex, ey, es * 0.80 * pulse, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,215,90,.16)'; ctx.beginPath(); ctx.arc(ex, ey, es * 0.62 * pulse, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,230,150,.85)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(ex, ey, es * 0.72 * pulse, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(ex, ey, es * 0.56 * pulse, 0, 7); ctx.stroke();
   // harbour gate: two posts, tiled roof, hanging EXIT sign + lanterns
   ctx.fillStyle = 'rgba(2,24,32,.45)';
   ctx.beginPath(); ctx.ellipse(ex, ey + es * 0.52, es * 0.62, es * 0.14, 0, 0, 7); ctx.fill();
@@ -429,10 +429,6 @@ export function drawBoat(ctx, g, px, py, dir, opts = {}) {
     ctx.beginPath(); ctx.arc(0, 0, s * 0.98 * ring, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(255,224,140,.95)'; ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.arc(0, 0, s * 0.88 * ring, 0, 7); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,190,90,.55)'; ctx.lineWidth = 2;
-    ctx.setLineDash([7, 7]); ctx.lineDashOffset = -g.time * 26;
-    ctx.beginPath(); ctx.arc(0, 0, s * 1.08 * ring, 0, 7); ctx.stroke();
-    ctx.setLineDash([]);
     ctx.rotate(dir);
     for (let i = 0; i < 3; i++) {
       const t = i / 3, spread = s * (0.34 + t * 0.62), back = -s * (0.62 + t * 1.15);
