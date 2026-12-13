@@ -193,15 +193,15 @@ function drawStallWall(ctx, g, x1, y1, x2, y2, seed) {
       const t = (i + 0.5) / n;
       const [ax, ay] = horiz ? P(t, hw) : P(1.06, -hw + w * t);
       ctx.fillStyle = shade(col, 0.92);
-      ctx.beginPath(); ctx.arc(ax, ay, len / n * 0.34, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(ax, ay, len / n * 0.27, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(74,44,16,.5)'; ctx.lineWidth = 1; ctx.stroke();
     }
   }
   // ridge beam + finials
-  ctx.strokeStyle = 'rgba(255,243,214,.62)'; ctx.lineWidth = Math.max(1.8, s * 0.04); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,243,214,.44)'; ctx.lineWidth = Math.max(1.8, s * 0.04); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   // goods crates + produce piles at the eave
-  if (Math.abs(seed) % 7 === 0) {
+  if (Math.abs(seed) % 11 === 0) {
     const goods = ['#ffb703', '#ef476f', '#06d6a0', '#f4a261', '#ffe66e', '#ff8fa3'];
     const t = 0.22 + 0.56 * ((Math.abs(seed * 7) % 10) / 10);
     const side = seed % 2 ? 1 : -1;
@@ -222,7 +222,7 @@ function drawStallWall(ctx, g, x1, y1, x2, y2, seed) {
     }
   }
   // vendor in a conical hat peeking from behind the awning
-  if (Math.abs(seed) % 7 === 3) {
+  if (Math.abs(seed) % 11 === 3) {
     const side = seed % 2 ? -1 : 1;
     const [vx, vy] = P(0.72, side * (hw + s * 0.10));
     ctx.fillStyle = ['#e4572e', '#2a9d8f', '#4361ee', '#ef476f'][Math.abs(seed) % 4];
@@ -256,7 +256,14 @@ export function drawMaze(ctx, g) {
   ctx.fillStyle = 'rgba(4,30,40,.55)';
   rr(ctx, v.ox - 10, v.oy - 10, v.cell * m.cols + 20, v.cell * m.rows + 20, 16); ctx.fill();
   for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) drawCellWater(ctx, g, v, x, y);
-  // ghost route
+  for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) {
+    const c = m.cells[y][x], px = v.ox + x * v.cell, py = v.oy + y * v.cell, s = v.cell;
+    if (c.walls.N) drawStallWall(ctx, g, px, py, px + s, py, x * 3 + y * 7);
+    if (c.walls.W) drawStallWall(ctx, g, px, py, px, py + s, x * 5 + y * 11);
+    if (x === m.cols - 1 && c.walls.E) drawStallWall(ctx, g, px + s, py, px + s, py + s, x + y);
+    if (y === m.rows - 1 && c.walls.S) drawStallWall(ctx, g, px, py + s, px + s, py + s, x * 2 + y);
+  }
+  // ghost route: drawn OVER the stalls so the way onward reads at thumbnail size
   if (g.ghost && g.ghost.length > 1) {
     // objective thread: the way onward reads as a dotted cream route with
     // chevrons pointing to the gate (ghost = your best route, replayed)
@@ -269,11 +276,11 @@ export function drawMaze(ctx, g) {
     ctx.beginPath();
     g.ghost.forEach((p, i) => { const [px, py] = cellXY(v, p[0], p[1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
     ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(255,209,102,.95)'; ctx.lineWidth = 2.6;
+    ctx.strokeStyle = 'rgba(255,209,102,.97)'; ctx.lineWidth = 3.2;
     for (let i = 3; i < g.ghost.length - 1; i += 5) {
       const [ax, ay] = cellXY(v, g.ghost[i][0], g.ghost[i][1]);
       const [bx, by] = cellXY(v, g.ghost[i + 1][0], g.ghost[i + 1][1]);
-      const a = Math.atan2(by - ay, bx - ax), r = Math.max(7, v.cell * 0.22);
+      const a = Math.atan2(by - ay, bx - ax), r = Math.max(8, v.cell * 0.27);
       ctx.beginPath();
       ctx.moveTo(ax - Math.cos(a - 0.65) * r, ay - Math.sin(a - 0.65) * r);
       ctx.lineTo(ax + Math.cos(a) * r * 0.7, ay + Math.sin(a) * r * 0.7);
@@ -290,17 +297,10 @@ export function drawMaze(ctx, g) {
       ctx.stroke();
     };
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(255,180,60,.38)'; ctx.lineWidth = 10; trace();
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4.4; trace();
+    ctx.strokeStyle = 'rgba(255,180,60,.30)'; ctx.lineWidth = 6.5; trace();
+    ctx.strokeStyle = 'rgba(255,209,102,.94)'; ctx.lineWidth = 3.1; trace();
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
     ctx.setLineDash([2, 7]); trace(); ctx.setLineDash([]);
-  }
-  for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) {
-    const c = m.cells[y][x], px = v.ox + x * v.cell, py = v.oy + y * v.cell, s = v.cell;
-    if (c.walls.N) drawStallWall(ctx, g, px, py, px + s, py, x * 3 + y * 7);
-    if (c.walls.W) drawStallWall(ctx, g, px, py, px, py + s, x * 5 + y * 11);
-    if (x === m.cols - 1 && c.walls.E) drawStallWall(ctx, g, px + s, py, px + s, py + s, x + y);
-    if (y === m.rows - 1 && c.walls.S) drawStallWall(ctx, g, px, py + s, px + s, py + s, x * 2 + y);
   }
   // gates
   for (const gt of m.gates) {
@@ -329,7 +329,9 @@ export function drawMaze(ctx, g) {
   const [ex0, ey0] = cellXY(v, m.exit[0], m.exit[1]);
   const pulse = 1 + Math.sin(g.time * 4) * 0.10;
   const es = v.cell * 1.40;              // gate overflows its cell: the goal must read at a glance
-  const ex = ex0 - v.cell * 0.28, ey = ey0 - v.cell * 1.12; // lifted so the roof/sign never clip the maze edge
+  // lifted + clamped so roof, sign and lanterns never clip the maze edge
+  const ex = clamp(ex0 - v.cell * 0.28, v.ox + es * 1.0, v.ox + v.cell * m.cols - es * 1.0);
+  const ey = clamp(ey0 - v.cell * 1.12, v.oy + es * 0.95, v.oy + v.cell * m.rows - es * 0.78);
   // beacon: light column + double glow ring
   const beam = ctx.createLinearGradient(0, ey - es * 1.5, 0, ey);
   beam.addColorStop(0, 'rgba(255,220,120,0)'); beam.addColorStop(1, 'rgba(255,220,120,.30)');
@@ -357,12 +359,12 @@ export function drawMaze(ctx, g) {
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(255,220,150,.9)'; ctx.lineWidth = 2.6;
   ctx.beginPath(); ctx.moveTo(ex - es * 0.68, ey - es * 0.28); ctx.quadraticCurveTo(ex, ey - es * 0.80, ex + es * 0.68, ey - es * 0.28); ctx.stroke();
-  ctx.fillStyle = '#ffd75e'; rr(ctx, ex - es * 0.38, ey - es * 0.16, es * 0.76, es * 0.46, 7); ctx.fill();
-  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2.6; rr(ctx, ex - es * 0.38, ey - es * 0.16, es * 0.76, es * 0.46, 7); ctx.stroke();
-  ctx.fillStyle = '#7a2e00'; ctx.font = `bold ${Math.max(14, es * 0.40)}px sans-serif`; ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd75e'; rr(ctx, ex - es * 0.44, ey - es * 0.16, es * 0.88, es * 0.46, 7); ctx.fill();
+  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2.6; rr(ctx, ex - es * 0.44, ey - es * 0.16, es * 0.88, es * 0.46, 7); ctx.stroke();
+  ctx.fillStyle = '#7a2e00'; ctx.font = `bold ${Math.max(15, es * 0.42)}px sans-serif`; ctx.textAlign = 'center';
   ctx.fillText('EXIT', ex, ey + es * 0.17); ctx.textAlign = 'left';
   for (const side of [-1, 1]) {
-    const lx = ex + side * es * 0.58, ly = ey + es * 0.06 + Math.sin(g.time * 3 + side) * 2;
+    const lx = ex + side * es * 0.74, ly = ey + es * 0.34 + Math.sin(g.time * 3 + side) * 2; // clear of the EXIT letters
     ctx.strokeStyle = 'rgba(60,30,5,.8)'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(ex + side * es * 0.37, ey - es * 0.18); ctx.lineTo(lx, ly - es * 0.12); ctx.stroke();
     ctx.fillStyle = 'rgba(255,190,80,.5)'; ctx.beginPath(); ctx.arc(lx, ly, es * 0.24, 0, 7); ctx.fill();
@@ -370,9 +372,6 @@ export function drawMaze(ctx, g) {
     ctx.strokeStyle = 'rgba(140,70,0,.6)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.ellipse(lx, ly, es * 0.11, es * 0.15, 0, 0, 7); ctx.stroke();
   }
-  { const bobA = Math.sin(g.time * 4.5) * 4;
-    ctx.fillStyle = '#ffd75e'; ctx.strokeStyle = 'rgba(122,74,0,.9)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(ex - 15, ey - es * 1.18 + bobA); ctx.lineTo(ex + 15, ey - es * 1.18 + bobA); ctx.lineTo(ex, ey - es * 1.18 + 17 + bobA); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   const bob = Math.sin(g.time * 3) * 2;
   for (const t of m.tokens) if (!t.taken) {
     const [px, py] = cellXY(v, t.x, t.y);
@@ -388,7 +387,7 @@ export function drawMaze(ctx, g) {
   for (const p of m.pearls) if (!p.taken) {
     const [px, py] = cellXY(v, p.x, p.y);
     const pyy = py + Math.sin(g.time * 3 + p.bob) * 2;
-    ctx.fillStyle = 'rgba(255,220,170,.28)'; ctx.beginPath(); ctx.arc(px, pyy, v.cell * 0.20, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,220,170,.20)'; ctx.beginPath(); ctx.arc(px, pyy, v.cell * 0.17, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(255,230,180,.7)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(px, pyy, v.cell * 0.17, 0, 7); ctx.stroke();
     ctx.fillStyle = '#fff6e8'; ctx.beginPath(); ctx.arc(px, pyy, v.cell * 0.115, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,180,200,.8)'; ctx.beginPath(); ctx.arc(px - 2, pyy - 2, v.cell * 0.06, 0, 7); ctx.fill();
@@ -405,7 +404,8 @@ export function drawMaze(ctx, g) {
   }
   for (const a of m.anchors) if (!a.taken) {
     const [px, py] = cellXY(v, a.x, a.y);
-    ctx.strokeStyle = '#dfe9ee'; ctx.lineWidth = Math.max(2.6, v.cell * 0.075); ctx.lineCap = 'round';
+    ctx.fillStyle = 'rgba(4,40,54,.45)'; ctx.beginPath(); ctx.arc(px, py, v.cell * 0.30, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#dfe9ee'; ctx.lineWidth = Math.max(2.4, v.cell * 0.068); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(px, py - v.cell * 0.20, v.cell * 0.09, 0, 7); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(px, py - v.cell * 0.11); ctx.lineTo(px, py + v.cell * 0.24);
     ctx.moveTo(px - v.cell * 0.16, py - v.cell * 0.02); ctx.lineTo(px + v.cell * 0.16, py - v.cell * 0.02);
@@ -427,7 +427,9 @@ export function drawBoat(ctx, g, px, py, dir, opts = {}) {
     ctx.save(); ctx.translate(px, py);
     ctx.fillStyle = 'rgba(255,205,95,.18)';
     ctx.beginPath(); ctx.arc(0, 0, s * 0.98 * ring, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,224,140,.95)'; ctx.lineWidth = 3.4;
+    ctx.strokeStyle = 'rgba(4,36,44,.60)'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.88 * ring, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,224,140,.97)'; ctx.lineWidth = 3.6;
     ctx.beginPath(); ctx.arc(0, 0, s * 0.88 * ring, 0, 7); ctx.stroke();
     ctx.rotate(dir);
     for (let i = 0; i < 3; i++) {
@@ -447,14 +449,14 @@ export function drawBoat(ctx, g, px, py, dir, opts = {}) {
     }
     ctx.restore();
     // YOU pill so the hero reads instantly at thumbnail size
-    const pillY = py - s * 1.34;
+    const pillY = py - Math.max(s * 1.34, 54);
     if (g.state === 'play' || g.state === 'pause') {
-    ctx.fillStyle = 'rgba(122,46,0,.94)'; rr(ctx, px - 27, pillY - 13, 54, 24, 12); ctx.fill();
-    ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2; rr(ctx, px - 27, pillY - 13, 54, 24, 12); ctx.stroke();
-    ctx.fillStyle = '#fff3d6'; ctx.font = 'bold 14px system-ui,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('YOU', px, pillY + 5); ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffd75e';
-    ctx.beginPath(); ctx.moveTo(px - 6, pillY + 11); ctx.lineTo(px + 6, pillY + 11); ctx.lineTo(px, pillY + 20); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(6,59,74,.96)'; rr(ctx, px - 30, pillY - 14, 60, 27, 13); ctx.fill();
+    ctx.strokeStyle = '#7be0c3'; ctx.lineWidth = 2.4; rr(ctx, px - 30, pillY - 14, 60, 27, 13); ctx.stroke();
+    ctx.fillStyle = '#eafff7'; ctx.font = 'bold 15.5px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('YOU', px, pillY + 6); ctx.textAlign = 'left';
+    ctx.fillStyle = '#7be0c3';
+    ctx.beginPath(); ctx.moveTo(px - 7, pillY + 13); ctx.lineTo(px + 7, pillY + 13); ctx.lineTo(px, pillY + 24); ctx.closePath(); ctx.fill();
     }
   }
   // Sampan seen from above-front: long pointed hull with plank deck, arched
@@ -542,7 +544,7 @@ export function drawBoat(ctx, g, px, py, dir, opts = {}) {
   ctx.beginPath(); ctx.moveTo(-s * 0.44, s * 0.08); ctx.lineTo(-s * 0.56, s * 0.22); ctx.stroke();
   ctx.fillStyle = '#f2c49b'; ctx.beginPath(); ctx.arc(-s * 0.42, 0, s * 0.10, 0, 7); ctx.fill();
   ctx.fillStyle = '#f4d35e';
-  ctx.beginPath(); ctx.arc(-s * 0.42, 0, s * 0.19, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-s * 0.42, 0, s * 0.155, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(150,100,20,.8)'; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.fillStyle = '#d9a441'; ctx.beginPath(); ctx.arc(-s * 0.42, 0, s * 0.08, 0, 7); ctx.fill();
   // mast + pennant: hero flies gold, wardens fly warning red
@@ -560,7 +562,7 @@ export function drawBoat(ctx, g, px, py, dir, opts = {}) {
     const lx = s * 0.58, ly = -s * 0.10 + Math.sin(g.time * 3.4 + (opts.phase || 0)) * s * 0.03;
     ctx.strokeStyle = '#4a2c10'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.moveTo(s * 0.46, 0); ctx.lineTo(lx, ly - s * 0.14); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,200,90,.42)'; ctx.beginPath(); ctx.arc(lx, ly, s * 0.30, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,200,90,.36)'; ctx.beginPath(); ctx.arc(lx, ly, s * 0.23, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.12, s * 0.16, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(140,70,0,.7)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.12, s * 0.16, 0, 0, 7); ctx.stroke();
@@ -575,22 +577,22 @@ export function drawWardens(ctx, g) {
     const px = v.ox + w.px * v.cell, py = v.oy + w.py * v.cell;
     const range = w.visionRange * v.cell * g.diff.visionMul;
     const grad = ctx.createRadialGradient(px, py, 4, px, py, range);
-    grad.addColorStop(0, w.state === 'chase' ? 'rgba(255,60,60,.42)' : 'rgba(255,220,120,.30)');
-    grad.addColorStop(1, 'rgba(255,220,120,0)');
+    grad.addColorStop(0, w.state === 'chase' ? 'rgba(255,60,60,.50)' : 'rgba(255,196,64,.40)');
+    grad.addColorStop(1, 'rgba(255,196,64,0)');
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.moveTo(px, py);
     ctx.arc(px, py, range, w.dir - w.visionAngle, w.dir + w.visionAngle); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = w.state === 'chase' ? 'rgba(255,90,90,.85)' : 'rgba(255,214,110,.75)';
-    ctx.lineWidth = 2.2; ctx.setLineDash([6,5]);
+    ctx.strokeStyle = w.state === 'chase' ? 'rgba(255,90,90,.95)' : 'rgba(255,214,110,.92)';
+    ctx.lineWidth = 3; ctx.setLineDash([8,5]); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(px, py);
     ctx.lineTo(px + Math.cos(w.dir - w.visionAngle) * range, py + Math.sin(w.dir - w.visionAngle) * range);
     ctx.moveTo(px, py);
     ctx.lineTo(px + Math.cos(w.dir + w.visionAngle) * range, py + Math.sin(w.dir + w.visionAngle) * range);
     ctx.stroke(); ctx.setLineDash([]);
     drawBoat(ctx, g, px, py, w.dir, { hull: '#33415c', trim: '#e63946', shirt: '#1d3557', phase: w.idx * 2, lantern: true, scale: 1.30 });
-    const badgeY = py - v.cell * 0.62 + Math.sin(g.time * 4 + w.idx) * 2;
+    const badgeY = py - Math.max(v.cell * 0.94, 36) + Math.sin(g.time * 4 + w.idx) * 2; // clear of the hat disc
     ctx.fillStyle = w.state === 'chase' ? '#e63946' : '#ffd166';
-    ctx.beginPath(); ctx.arc(px, badgeY, Math.max(9, v.cell * 0.24), 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, badgeY, Math.max(11, v.cell * 0.27), 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(60,20,5,.85)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = w.state === 'chase' ? '#fff' : '#7a2e00';
     ctx.font = `bold ${Math.max(12, v.cell * 0.34)}px sans-serif`; ctx.textAlign = 'center';

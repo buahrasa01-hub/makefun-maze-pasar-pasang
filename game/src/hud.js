@@ -39,7 +39,7 @@ export function drawHud(ctx, g) {
   // ticker
   panel(ctx, 14, H - 52, W - 28, 40, 0.78);
   text(ctx, g.ticker, 28, H - 26, 16, '#ffe9b8', false);
-  text(ctx, 'WASD paddle · Shift surge · Space anchor · Click waypoint · P pause · R restart · M mute', W - 28, H - 26, 13, '#9fc9d4', false, 'right');
+  text(ctx, 'WASD paddle · Shift surge · Space anchor · Click waypoint · P pause · R restart · M mute', W - 28, H - 26, 13.5, '#c4e6ee', false, 'right');
   // banner ribbon lives in the gap between HUD and maze — never over the maze
   if (g.bannerT > 0 && g.state === 'play') {
     ctx.font = 'bold 16.5px system-ui,sans-serif';
@@ -153,9 +153,10 @@ export function drawChart(ctx, g, x, y, w) {
   });
   text(ctx, `Par ${fmtTime(g.district.parTime)} · ${g.district.parStrokes} strokes`, x, ly + 22, 13, '#ffe9b8', false);
   if (g.best) text(ctx, `Best ${fmtTime(g.best.time)} · ${g.best.strokes} strokes`, x, ly + 44, 13, '#7be0c3', false);
-  text(ctx, `Score ${g.score}`, x, ly + 70, 17, '#ffd166');
-  // objective card fills the panel foot: what to do next, at a glance
-  const oy2 = ly + 84;
+  const scoreY = ly + (g.best ? 70 : 50);
+  text(ctx, `Score ${g.score}`, x, scoreY, 18, '#ffd166');
+  // objective card: what to do next, at a glance
+  const oy2 = scoreY + 14;
   if ((g.state === 'play' || g.state === 'pause') && oy2 + 58 < H - 64) {
     ctx.fillStyle = 'rgba(255,209,102,.14)'; rr(ctx, x - 4, oy2, w + 8, 58, 10); ctx.fill();
     ctx.strokeStyle = 'rgba(255,209,102,.65)'; ctx.lineWidth = 1.6; rr(ctx, x - 4, oy2, w + 8, 58, 10); ctx.stroke();
@@ -163,6 +164,45 @@ export function drawChart(ctx, g, x, y, w) {
     text(ctx, 'NEXT → REACH THE EXIT', x + 8, oy2 + 22, 13.5, '#ffd166');
     text(ctx, g.tokensHeld < g.maze.tokens.length ? `Brass key first · ~${left} cells left` : `Gate open · ~${left} cells left`, x + 8, oy2 + 44, 12.5, '#dff6fa', false);
   }
+  drawSigns(ctx, x, w);
+}
+
+// Pickup legend anchored to the panel foot: explains every icon in the maze
+// and fills the dead space under the objective card.
+function drawSigns(ctx, x, w) {
+  const top = H - 64 - 60;
+  ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + w - 8, top); ctx.stroke();
+  text(ctx, 'MARKET SIGNS', x, top + 15, 11, '#9fc9d4');
+  const items = [['key', 'key'], ['pearl', 'pearl'], ['chili', 'chili'], ['anchor', 'anchor']];
+  items.forEach(([kind, label], i) => {
+    const cx = x + 26 + i * ((w - 44) / 4), cy = top + 32;
+    if (kind === 'key') {
+      ctx.fillStyle = '#ffcf4d'; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#9a6a00'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx - 2.4, cy - 1.6, 3, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 0.2, cy + 0.6); ctx.lineTo(cx + 4.6, cy + 4.6); ctx.stroke();
+    } else if (kind === 'pearl') {
+      ctx.fillStyle = 'rgba(255,220,170,.25)'; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff6e8'; ctx.beginPath(); ctx.arc(cx, cy, 5.4, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,180,200,.85)'; ctx.beginPath(); ctx.arc(cx - 1.8, cy - 1.8, 2.4, 0, 7); ctx.fill();
+    } else if (kind === 'chili') {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.7);
+      ctx.fillStyle = '#e63946'; ctx.beginPath();
+      ctx.moveTo(0, -7); ctx.quadraticCurveTo(6, 0, 0, 9); ctx.quadraticCurveTo(-4.4, 0, 0, -7); ctx.fill();
+      ctx.strokeStyle = '#2a9d4f'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -7); ctx.quadraticCurveTo(2.4, -10.4, 5, -9.8); ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = '#dfe9ee'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy - 5.6, 2.8, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - 2.8); ctx.lineTo(cx, cy + 7);
+      ctx.moveTo(cx - 4.6, cy - 0.6); ctx.lineTo(cx + 4.6, cy - 0.6);
+      ctx.moveTo(cx - 7, cy + 2.4); ctx.quadraticCurveTo(cx, cy + 9.6, cx + 7, cy + 2.4); ctx.stroke();
+    }
+    text(ctx, label, cx, top + 48, 10, '#bfe8ef', false, 'center');
+  });
 }
 
 export function drawMenu(ctx, g) {
@@ -174,7 +214,7 @@ export function drawMenu(ctx, g) {
   text(ctx, 'Your cloth chart inks in as you explore · every run timed & counted', 96, 246, 15, '#ffe9b8', false);
   { const pills = [['TIDE RISES','#118ab2'],['ROUTES OPEN','#2a9d8f'],['WARDENS HUNT','#c9186b'],['CHART INKS','#b36b00']];
     let px2 = 96;
-    for (const [label, col] of pills) { const w2 = label.length * 8.4 + 26;
+    for (const [label, col] of pills) { const w2 = label.length * 7.4 + 24;
       ctx.fillStyle = col; rr(ctx, px2, 254, w2, 22, 11); ctx.fill();
       text(ctx, label, px2 + w2 / 2, 269, 12, '#fff7e6', true, 'center'); px2 += w2 + 12; } }
   DISTRICTS.forEach((d, i) => {
@@ -196,7 +236,7 @@ export function drawMenu(ctx, g) {
     ctx.fillStyle = d.palette[0];
     for (let j = 0; j < 9; j++) { ctx.beginPath(); ctx.arc(x + 16 + j * 16.5, y + 28, 5, 0, 7); ctx.fill(); }
     text(ctx, `${i + 1}. ${d.name}`, x + 10, y + 48, 15, sel ? '#3a2400' : '#fff7e6');
-    text(ctx, `${d.w}×${d.h} · ${d.tokens}K · ${d.wardens}W`, x + 10, y + 70, 12.5, sel ? '#5a3d00' : '#bfe8ef', false);
+    text(ctx, `${d.w}×${d.h} · ${d.tokens}K · ${d.wardens}W`, x + 10, y + 70, 13, sel ? '#5a3d00' : '#bfe8ef', false);
     // mini cloth-chart glyph: teal cells + golden route thread
     const mx = x + 114, my = y + 56, mw = 42, mh = 38;
     ctx.fillStyle = sel ? 'rgba(10,70,84,.92)' : 'rgba(8,50,66,.9)';
@@ -233,6 +273,8 @@ export function drawMenu(ctx, g) {
   text(ctx, `Mode: ${MODES.map((m, i) => (g.selMode === i ? '▶' : '') + m.label).join('   ')}   (Tab)`, 96, 536, 16);
   text(ctx, `Difficulty: ${['Calm', 'Brisk', 'Storm'].map(d => (g.selDiff === d ? '▶' : '') + d).join('   ')}   (Q)`, 96, 564, 16);
   text(ctx, 'ENTER / click district to launch · WASD paddle · Shift surge · Space anchor', 96, 596, 15, '#7be0c3');
+  { const earned = Object.values(g.save.stars || {}).reduce((a, b) => a + b, 0);
+    text(ctx, `★ ${earned} / ${DISTRICTS.length * 3} stars earned`, 784, 536, 15, '#ffd166', true, 'right'); }
   // right hero panel: show the game, don't just describe it
   panel(ctx, 844, 96, 376, 520, 0.96);
   text(ctx, 'HOW TO WIN', 872, 140, 22, '#ffd166');
@@ -347,13 +389,21 @@ export function drawEnd(ctx, g) {
     ['Tokens', `${g.tokensHeld}/${g.maze.tokens.length}`, ''],
     ['Hearts left', `${Math.max(0, g.hearts)}`, ''], ['Score', `${g.score}`, ''],
   ];
+  const frac = [
+    clamp(g.district.parTime / Math.max(1, g.elapsed), 0, 1),
+    clamp(g.district.parStrokes / Math.max(1, g.strokes), 0, 1),
+    clamp(g.pearlsGot / 20, 0, 1), clamp(g.chartPct, 0, 1),
+    g.maze.tokens.length ? g.tokensHeld / g.maze.tokens.length : 1,
+    clamp(Math.max(0, g.hearts) / Math.max(1, g.maxHearts), 0, 1),
+    clamp(g.score / 2500, 0, 1),
+  ];
   rows.forEach((r, i) => {
     const y = 330 + i * 34;
     text(ctx, r[0], 420, y, 17, '#dff6fa', false);
-    text(ctx, r[1], 700, y, 17, '#ffd166');
-    text(ctx, r[2], 800, y, 14, '#9fc9d4', false);
+    text(ctx, r[1], 762, y, 17, '#ffd166', true, 'right');
+    text(ctx, r[2], 862, y, 14, '#9fc9d4', false, 'right');
     ctx.fillStyle = 'rgba(255,255,255,.14)'; rr(ctx, 420, y + 7, 440, 5, 3); ctx.fill();
-    ctx.fillStyle = ['#2a9d8f','#2a9d8f','#ffd166','#7be0c3','#ffb703','#ff8fa3','#ffd166'][i]; rr(ctx, 420, y + 7, 440 * [0.8,0.8,0.68,1,0.5,1,0.86][i], 5, 3); ctx.fill();
+    ctx.fillStyle = ['#2a9d8f','#2a9d8f','#ffd166','#7be0c3','#ffb703','#ff8fa3','#ffd166'][i]; rr(ctx, 420, y + 7, 440 * frac[i], 5, 3); ctx.fill();
   });
   text(ctx, win ? 'ENTER next district · R replay · ESC menu' : 'R try again · ESC menu', W / 2, 586, 17, '#7be0c3', true, 'center');
 }
