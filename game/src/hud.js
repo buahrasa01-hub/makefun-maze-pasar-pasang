@@ -163,11 +163,20 @@ export function drawMenu(ctx, g) {
   text(ctx, 'The Tide-Market Maze — paddle the floating market before the tide rewrites it.', 96, 194, 17, '#dff6fa', false);
   text(ctx, 'Tide floods & drains channels · brass tokens open stall-gates · wardens patrol', 96, 222, 15, '#ffe9b8', false);
   text(ctx, 'Your cloth chart inks in as you explore · every run timed & counted', 96, 246, 15, '#ffe9b8', false);
+  { const pills = [['TIDE RISES','#118ab2'],['ROUTES OPEN','#2a9d8f'],['WARDENS HUNT','#c9186b'],['CHART INKS','#b36b00']];
+    let px2 = 96;
+    for (const [label, col] of pills) { const w2 = label.length * 8.4 + 26;
+      ctx.fillStyle = col; rr(ctx, px2, 254, w2, 22, 11); ctx.fill();
+      text(ctx, label, px2 + w2 / 2, 269, 12, '#fff7e6', true, 'center'); px2 += w2 + 12; } }
   DISTRICTS.forEach((d, i) => {
-    const x = 96 + (i % 4) * 178, y = 272 + Math.floor(i / 4) * 118;
+    const x = 96 + (i % 4) * 178, y = 286 + Math.floor(i / 4) * 112;
     const sel = g.selDistrict === i;
-    ctx.fillStyle = sel ? 'rgba(255,209,102,.92)' : 'rgba(255,255,255,.12)';
+    if (sel) { ctx.save(); ctx.shadowColor = 'rgba(255,190,60,.9)'; ctx.shadowBlur = 18; }
+    ctx.fillStyle = sel ? 'rgba(255,209,102,.96)' : 'rgba(255,255,255,.12)';
     rr(ctx, x, y, 164, 102, 12); ctx.fill();
+    if (sel) { ctx.restore(); ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 2.6; rr(ctx, x, y, 164, 102, 12); ctx.stroke();
+      ctx.fillStyle = '#7a2e00'; rr(ctx, x + 104, y - 11, 56, 22, 11); ctx.fill();
+      text(ctx, '▶ PLAY', x + 132, y + 4, 12, '#ffd75e', true, 'center'); }
     // mini stall awning: striped roof with scalloped valance
     ctx.save();
     ctx.beginPath(); rr(ctx, x + 8, y + 8, 148, 20, 6); ctx.clip();
@@ -200,7 +209,7 @@ export function drawMenu(ctx, g) {
     text(ctx, '★'.repeat(stars) + '☆'.repeat(3 - stars), x + 10, y + 92, 16, sel ? '#b36b00' : '#ffd166');
   });
   { // 8th slot: Daily Seed shortcut card (click handled in main.js)
-    const x = 96 + 3 * 178, y = 272 + 118;
+    const x = 96 + 3 * 178, y = 286 + 112;
     ctx.fillStyle = 'rgba(20,90,110,.92)'; rr(ctx, x, y, 164, 102, 12); ctx.fill();
     ctx.strokeStyle = 'rgba(255,209,102,.75)'; ctx.lineWidth = 1.8; rr(ctx, x, y, 164, 102, 12); ctx.stroke();
     ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x + 132, y + 30, 17, 0, 7); ctx.fill();
@@ -316,6 +325,13 @@ export function drawEnd(ctx, g) {
     text(ctx, 'PASANG', 0, 14, 15, 'rgba(255,150,110,.95)', true, 'center');
     ctx.restore();
   }
+  if (win) { const ry = 302;
+    ctx.strokeStyle = 'rgba(255,209,102,.85)'; ctx.lineWidth = 3; ctx.setLineDash([7,6]); ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(430, ry); ctx.quadraticCurveTo(560, ry - 18, 660, ry); ctx.quadraticCurveTo(760, ry + 16, 838, ry - 4); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(430, ry, 6, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e4572e'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(430, ry, 10, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffd75e'; rr(ctx, 838, ry - 15, 44, 24, 6); ctx.fill();
+    text(ctx, 'EXIT', 860, ry + 2, 13, '#7a2e00', true, 'center'); }
   const rows = [
     ['Time', fmtTime(g.elapsed), `par ${fmtTime(g.district.parTime)}`],
     ['Paddle strokes', `${g.strokes}`, `par ${g.district.parStrokes}`],

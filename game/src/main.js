@@ -255,12 +255,12 @@ input.attach(canvas, (px, py) => {
   sound.unlock();
   if (g.state === 'menu') {
     DISTRICTS.forEach((d, i) => {
-      const x = 96 + (i % 4) * 178, y = 272 + Math.floor(i / 4) * 118;
+      const x = 96 + (i % 4) * 178, y = 286 + Math.floor(i / 4) * 112;
       if (px >= x && px <= x + 164 && py >= y && py <= y + 102) {
         g.selDistrict = i; sound.click(); startRun(i, g.selMode, g.selDiff);
       }
     });
-    const dx8 = 96 + 3 * 178, dy8 = 272 + 118; // Daily Seed card
+    const dx8 = 96 + 3 * 178, dy8 = 286 + 112; // Daily Seed card
     if (px >= dx8 && px <= dx8 + 164 && py >= dy8 && py <= dy8 + 102) {
       g.selMode = 1; sound.click(); startRun(g.selDistrict, 1, g.selDiff);
     }
