@@ -113,7 +113,16 @@ export function drawMenu(ctx, g) {
     const sel = g.selDistrict === i;
     ctx.fillStyle = sel ? 'rgba(255,209,102,.92)' : 'rgba(255,255,255,.12)';
     rr(ctx, x, y, 164, 102, 12); ctx.fill();
-    d.palette.forEach((c, j) => { ctx.fillStyle = c; ctx.fillRect(x + 10 + j * 48, y + 10, 42, 12); });
+    // mini stall awning: striped roof with scalloped valance
+    ctx.save();
+    ctx.beginPath(); rr(ctx, x + 8, y + 8, 148, 20, 6); ctx.clip();
+    for (let j = 0; j < 8; j++) {
+      ctx.fillStyle = j % 2 ? '#fff3d6' : d.palette[j % d.palette.length];
+      ctx.fillRect(x + 8 + j * 19, y + 8, 19, 20);
+    }
+    ctx.restore();
+    ctx.fillStyle = d.palette[0];
+    for (let j = 0; j < 9; j++) { ctx.beginPath(); ctx.arc(x + 16 + j * 16.5, y + 28, 5, 0, 7); ctx.fill(); }
     text(ctx, `${i + 1}. ${d.name}`, x + 10, y + 48, 15, sel ? '#3a2400' : '#fff7e6');
     text(ctx, `${d.w}×${d.h} · ${d.tokens}🗝 ${d.wardens}👮`, x + 10, y + 70, 13, sel ? '#5a3d00' : '#bfe8ef', false);
     const stars = (g.save.stars || {})[d.id] || 0;

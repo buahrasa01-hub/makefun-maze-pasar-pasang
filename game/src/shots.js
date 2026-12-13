@@ -7,7 +7,7 @@ export function applyShot(g, shot, startRun) {
     return;
   }
   if (shot === 'play') {
-    startRun(3, 0, 'Brisk');
+    startRun(0, 0, 'Brisk');
     // mid-run: boat deep in the maze, chart half inked, tide near flood
     const path = g.maze.solutionPath;
     const mid = path[Math.floor(path.length * 0.45)];
@@ -25,12 +25,12 @@ export function applyShot(g, shot, startRun) {
     g.ghost = path;
     g.banner = '🔔 The tide bell rings — flood is coming! Shallow channels will fill.';
     g.bannerT = 99;
-    g.ticker = '🌊 Shallow channels flood — new routes open! Warden spotted near Fishmarket Steps…';
+    g.ticker = '🌊 Shallow channels flood — new routes open! Warden spotted near Spice Row…';
     g.state = 'play';
     return;
   }
   if (shot === 'map') {
-    startRun(4, 1, 'Brisk');
+    startRun(3, 1, 'Brisk');
     const path = g.maze.solutionPath;
     const mid = path[Math.floor(path.length * 0.7)];
     g.player.px = mid[0] + 0.5; g.player.py = mid[1] + 0.5; g.player.dir = 0.4;
@@ -43,8 +43,10 @@ export function applyShot(g, shot, startRun) {
     g.chartPct = g.chart.size / (g.maze.cols * g.maze.rows);
     g.tide.level = 0.8; g.tide.phase = Math.asin(2 * 0.8 - 1);
     g.elapsed = 118; g.strokes = 402; g.pearlsGot = 14; g.tokensHeld = 2;
-    g.score = 1320; g.weather = 'fog';
+    g.score = 1320; g.weather = 'clear';
     g.ticker = '🗺 Chart 80% inked — the EXIT gate is marked. Deep flood: mudflat shortcuts open!';
+    g.banner = '🌊 DEEP FLOOD — every channel is open. Ride the current!';
+    g.bannerT = 99;
     g.state = 'play';
     return;
   }
@@ -58,7 +60,7 @@ export function applyShot(g, shot, startRun) {
     for (let y = 0; y < g.maze.rows; y++) for (let x = 0; x < g.maze.cols; x++) g.chart.add(x + ',' + y);
     g.chartPct = 1;
     g.elapsed = 96; g.strokes = 318; g.pearlsGot = 17; g.tokensHeld = 0;
-    g.hearts = 3; g.score = 2140; g.stars = 3;
+    g.hearts = 3; g.score = 2140; g.stars = 3; g.weather = 'clear';
     g.ticker = '🏮 Batik Bend cleared under par — three stars, captain!';
     g.state = 'win';
   }
