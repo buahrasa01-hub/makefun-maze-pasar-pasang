@@ -23,7 +23,7 @@ export function applyShot(g, shot, startRun) {
     g.elapsed = 74; g.strokes = 231; g.pearlsGot = 9; g.tokensHeld = 1;
     g.score = 845; g.boostT = 4; g.stamina = 0.72;
     g.ghost = path;
-    g.banner = '🔔 The tide bell rings — flood is coming! Shallow channels will fill.';
+    g.banner = '🔔 Tide bell — flood coming! Shallow channels will fill.';
     g.bannerT = 99;
     g.ticker = '🌊 Shallow channels flood — new routes open! Warden spotted near Spice Row…';
     g.state = 'play';

@@ -54,14 +54,15 @@ function drawCellWater(ctx, g, v, x, y) {
     return;
   }
   const deep = c.tideZone === 0;
-  const wg = ctx.createLinearGradient(px, py, px, py + s);
-  if (deep) { wg.addColorStop(0, '#12808f'); wg.addColorStop(1, '#0a5a6e'); }
-  else { wg.addColorStop(0, '#2aa7a4'); wg.addColorStop(1, '#17808c'); }
-  ctx.fillStyle = wg;
+  ctx.fillStyle = deep ? '#0a6274' : '#128794';
   ctx.fillRect(px, py, s, s);
+  // large soft light patches (hash) instead of a noisy per-cell grid
+  const hh0 = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+  if (hh0 % 5 === 0) { ctx.fillStyle = 'rgba(140,230,220,.07)'; ctx.beginPath(); ctx.ellipse(px+s/2, py+s/2, s*.72, s*.42, .5, 0, 7); ctx.fill(); }
+  if (hh0 % 7 === 0) { ctx.fillStyle = 'rgba(3,40,54,.16)'; ctx.beginPath(); ctx.ellipse(px+s/2, py+s/2, s*.8, s*.5, -.4, 0, 7); ctx.fill(); }
   // lantern reflections: broken vertical gold streaks + sparkle (hash per cell)
   const hash = ((x * 73856093) ^ (y * 19349663)) >>> 0;
-  if (hash % 3 === 0) {
+  if (hash % 4 === 0) {
     const rx = px + s * (0.18 + (hash % 60) / 100);
     for (let i = 0; i < 4; i++) {
       ctx.fillStyle = `rgba(255,${190 + i * 12},95,${0.30 - i * 0.055})`;
@@ -79,19 +80,20 @@ function drawCellWater(ctx, g, v, x, y) {
     ctx.fillStyle = '#ff9ebb';
     ctx.beginPath(); ctx.arc(px + s * 0.72, py + s * 0.26, Math.max(1.6, s * 0.05), 0, 7); ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(190,240,255,.34)'; ctx.lineWidth = 1.3;
+  if (hash % 3) { /* calm water: skip most wave lines */ } else {
+  ctx.strokeStyle = 'rgba(190,240,255,.30)'; ctx.lineWidth = 1.3;
   const ph = g.time * 1.6 + x * 0.7 + y * 1.1;
   ctx.beginPath();
   ctx.moveTo(px + 3, py + s * 0.62 + Math.sin(ph) * 1.6);
   ctx.quadraticCurveTo(px + s / 2, py + s * 0.62 + Math.cos(ph) * 2.4, px + s - 3, py + s * 0.62 + Math.sin(ph + 1) * 1.6);
-  ctx.stroke();
+  ctx.stroke(); }
   if (c.current.dx && c.tideZone > 0) {
     // animated current: two drifting chevrons + foam streaks, direction = flow
     const d = c.current.dx;
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {
       const drift = ((g.time * 0.55 + i * 0.5 + (x * 0.13 + y * 0.07)) % 1);
       const cx = px + s * (d > 0 ? 0.16 + drift * 0.68 : 0.84 - drift * 0.68);
-      const cy = py + s * (0.30 + i * 0.42);
+      const cy = py + s * 0.5;
       ctx.strokeStyle = `rgba(235,255,240,${0.62 - drift * 0.3})`;
       ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round';
       ctx.beginPath();
@@ -103,84 +105,81 @@ function drawCellWater(ctx, g, v, x, y) {
   }
 }
 
-// A wall is a moored stall-boat: wooden hull, striped awning roof with a
-// scalloped valance, piles of goods and a hanging paper lantern.
+// A wall is a moored stall-boat seen from above: a SOLID rectangular pitched
+// awning roof (one saturated colour per stall, light slope + dark slope,
+// cream ridge), goods baskets at the eaves and a hanging lantern. Solid
+// roofs read as a floating market at thumbnail size; thin stripes = plaid.
 function drawStallWall(ctx, g, x1, y1, x2, y2, seed) {
   const pal = g.district.palette;
-  const col = pal[Math.abs(seed) % pal.length];
+  let col = pal[Math.abs(seed) % pal.length];
+  if (col === '#ffd166') col = '#e39a2d';       // pale cream roofs washed out
+  if (col === '#4cc9f0') col = '#2a9fd8';
   const s = g.view.cell;
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
   const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-  const w = Math.max(12, s * 0.38), hw = w / 2;
+  const w = Math.max(14, s * 0.44), hw = w / 2;
   const P = (t, o) => [x1 + dx * t + nx * o, y1 + dy * t + ny * o];
-  // shadow on the water + wooden hull
-  ctx.fillStyle = 'rgba(2,24,32,.45)';
-  ctx.beginPath();
-  let a = P(-0.02, -hw + 4), b = P(1.02, -hw + 4), c = P(1.02, hw + 5), d = P(-0.02, hw + 5);
-  ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#6e4520';
-  ctx.beginPath();
-  a = P(0, -hw); b = P(1, -hw); c = P(1, hw); d = P(0, hw);
-  ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.fill();
-  // striped awning, clipped to the roof
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.clip();
-  const stripes = 5;
-  for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = col;
-    const t0 = i / stripes, t1 = (i + 1) / stripes;
-    ctx.beginPath();
-    ctx.moveTo(...P(t0, -hw - 2)); ctx.lineTo(...P(t1, -hw - 2));
-    ctx.lineTo(...P(t1, hw + 2)); ctx.lineTo(...P(t0, hw + 2));
+  const poly = (t0, t1, o0, o1, style, dyOff = 0) => {
+    ctx.fillStyle = style; ctx.beginPath();
+    const pts = [P(t0, o0), P(t1, o0), P(t1, o1), P(t0, o1)];
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] + dyOff) : ctx.moveTo(p[0], p[1] + dyOff));
     ctx.closePath(); ctx.fill();
-    if (i % 2) { ctx.fillStyle = 'rgba(255,243,214,.62)'; ctx.fill(); }
+  };
+  poly(-0.03, 1.03, -hw - 2, hw + 2, 'rgba(2,26,34,.50)', 5);  // shadow
+  poly(-0.03, 1.03, -hw - 1.8, hw + 1.8, '#33200e');            // timber outline
+  poly(-0.02, 1.02, -hw, hw, col);                              // solid awning
+  poly(-0.02, 1.02, -hw, 0, 'rgba(255,255,255,.17)');           // sunlit slope
+  poly(-0.02, 1.02, 0, hw, 'rgba(0,0,0,.24)');                  // shaded slope
+  // cream ridge + eave trim
+  ctx.strokeStyle = 'rgba(255,243,214,.92)'; ctx.lineWidth = Math.max(1.8, s * 0.045); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,243,214,.5)'; ctx.lineWidth = 1.4;
+  for (const side of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(...P(-0.02, side * hw)); ctx.lineTo(...P(1.02, side * hw)); ctx.stroke();
   }
-  // roof shading: bright ridge, dark eaves
-  const shade = ctx.createLinearGradient(x1 + nx * -hw, y1 + ny * -hw, x1 + nx * hw, y1 + ny * hw);
-  shade.addColorStop(0, 'rgba(0,0,0,.38)'); shade.addColorStop(0.5, 'rgba(255,255,255,.20)');
-  shade.addColorStop(1, 'rgba(0,0,0,.38)');
-  ctx.fillStyle = shade; ctx.fillRect(Math.min(x1, x2) - w, Math.min(y1, y2) - w, len + w * 2, len + w * 2);
-  ctx.restore();
-  // scalloped valance along both eaves
-  ctx.fillStyle = col;
-  const scallops = Math.max(3, Math.round(len / (s * 0.3)));
-  for (let i = 0; i <= scallops; i++) {
-    const t = i / scallops;
-    for (const side of [-1, 1]) {
-      const [px, py] = P(t, side * hw);
-      ctx.beginPath(); ctx.arc(px, py, Math.max(2, s * 0.052), 0, 7); ctx.fill();
+  // sparse tile seams across the roof
+  ctx.strokeStyle = 'rgba(40,20,5,.30)'; ctx.lineWidth = 1.6;
+  const seams = Math.max(2, Math.round(len / (s * 0.42)));
+  ctx.beginPath();
+  for (let i = 1; i < seams; i++) {
+    const t = i / seams;
+    ctx.moveTo(...P(t, -hw * 0.88)); ctx.lineTo(...P(t, hw * 0.88));
+  }
+  ctx.stroke();
+  // corner posts with brass caps
+  for (const t of [0.01, 0.99]) {
+    const [px, py] = P(t, 0);
+    ctx.fillStyle = '#2e1c0a'; ctx.beginPath(); ctx.arc(px, py, Math.max(2.6, s * 0.072), 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(px, py, Math.max(1.2, s * 0.033), 0, 7); ctx.fill();
+  }
+  // goods baskets: a cluster of bright produce at one eave
+  if (Math.abs(seed) % 2 === 0) {
+    const goods = ['#ffb703', '#ef476f', '#06d6a0', '#f4a261', '#ffe66e'];
+    const t = 0.25 + 0.5 * ((Math.abs(seed * 7) % 10) / 10);
+    const side = seed % 2 ? 1 : -1;
+    const [bx, by] = P(t, side * (hw + s * 0.10));
+    ctx.fillStyle = '#7a4a1e';
+    ctx.beginPath(); ctx.ellipse(bx, by, s * 0.17, s * 0.12, Math.atan2(uy, ux), 0, 7); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.7 + seed;
+      ctx.fillStyle = goods[Math.abs(seed + i) % goods.length];
+      ctx.beginPath();
+      ctx.arc(bx + Math.cos(a) * s * 0.085, by + Math.sin(a) * s * 0.06, Math.max(2.4, s * 0.062), 0, 7);
+      ctx.fill();
     }
   }
-  // ridge pole + end posts
-  ctx.strokeStyle = 'rgba(74,44,16,.9)'; ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-  ctx.fillStyle = '#4a2c10';
-  for (const t of [0.03, 0.97]) { const [px, py] = P(t, 0); ctx.beginPath(); ctx.arc(px, py, Math.max(2.4, s * 0.07), 0, 7); ctx.fill(); }
-  // piles of goods peeking from under the awning (deterministic per stall)
-  const goods = ['#ffb703', '#ef476f', '#06d6a0', '#f4a261', '#e9c46a'];
-  const nGoods = 1 + (Math.abs(seed) % 2);
-  for (let i = 0; i < nGoods; i++) {
-    const t = 0.18 + 0.64 * ((Math.abs(seed * (i + 3)) % 10) / 10);
-    const side = (seed + i) % 2 ? 1 : -1;
-    const [px, py] = P(t, side * (hw + s * 0.05));
-    ctx.fillStyle = goods[Math.abs(seed + i * 2) % goods.length];
-    ctx.beginPath(); ctx.arc(px, py, Math.max(2.2, s * 0.062), 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    ctx.beginPath(); ctx.arc(px - 1.4, py - 1.4, Math.max(1, s * 0.03), 0, 7); ctx.fill();
-  }
-  // hanging lantern at the middle of some stalls
-  if (Math.abs(seed) % 5 === 0) {
+  // hanging lantern on some stalls
+  if (Math.abs(seed) % 4 === 0) {
     const side = seed % 2 ? 1 : -1;
-    const [px, py] = P(0.5, side * (hw + s * 0.16));
-    ctx.strokeStyle = 'rgba(40,24,8,.8)'; ctx.lineWidth = 1.4;
+    const [px, py] = P(0.5, side * (hw + s * 0.20));
+    ctx.strokeStyle = 'rgba(40,24,8,.85)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(...P(0.5, side * hw)); ctx.lineTo(px, py); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,190,80,.4)';
-    ctx.beginPath(); ctx.arc(px, py, Math.max(7, s * 0.24), 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,190,80,.42)';
+    ctx.beginPath(); ctx.arc(px, py, Math.max(8, s * 0.27), 0, 7); ctx.fill();
     ctx.fillStyle = ['#ffcf6e', '#ff8fa3', '#7be0c3'][Math.abs(seed) % 3];
-    ctx.beginPath(); ctx.ellipse(px, py, Math.max(3.4, s * 0.1), Math.max(4.4, s * 0.135), 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,60,0,.55)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(px, py, Math.max(3.4, s * 0.1), Math.max(4.4, s * 0.135), 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(px, py, Math.max(3.8, s * 0.11), Math.max(5, s * 0.15), 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,60,0,.6)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.ellipse(px, py, Math.max(3.8, s * 0.11), Math.max(5, s * 0.15), 0, 0, 7); ctx.stroke();
   }
 }
 
@@ -191,17 +190,24 @@ export function drawMaze(ctx, g) {
   for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) drawCellWater(ctx, g, v, x, y);
   // ghost route
   if (g.ghost && g.ghost.length > 1) {
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.4; ctx.setLineDash([3, 6]);
+    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 2.2; ctx.setLineDash([3, 6]);
     ctx.beginPath();
     g.ghost.forEach((p, i) => { const [px, py] = cellXY(v, p[0], p[1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
     ctx.stroke(); ctx.setLineDash([]);
   }
   // visited wake trail
   if (g.trail.length > 1) {
-    ctx.strokeStyle = 'rgba(255,225,150,.7)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath();
-    g.trail.forEach((p, i) => { const px = v.ox + p[0] * v.cell, py = v.oy + p[1] * v.cell; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
-    ctx.stroke();
+    // the journey so far: a glowing golden wake-thread through the market
+    const trace = () => {
+      ctx.beginPath();
+      g.trail.forEach((p, i) => { const px = v.ox + p[0] * v.cell, py = v.oy + p[1] * v.cell; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      ctx.stroke();
+    };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255,180,60,.30)'; ctx.lineWidth = 8; trace();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3.6; trace();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
+    ctx.setLineDash([2, 7]); trace(); ctx.setLineDash([]);
   }
   for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) {
     const c = m.cells[y][x], px = v.ox + x * v.cell, py = v.oy + y * v.cell, s = v.cell;
@@ -235,7 +241,7 @@ export function drawMaze(ctx, g) {
   const [ex0, ey0] = cellXY(v, m.exit[0], m.exit[1]);
   const pulse = 1 + Math.sin(g.time * 4) * 0.10;
   const es = v.cell * 1.34;              // gate overflows its cell: the goal must read at a glance
-  const ex = ex0, ey = ey0 - v.cell * 0.38; // lifted so the roof/sign never clip the maze edge
+  const ex = ex0, ey = ey0 - v.cell * 0.52; // lifted so the roof/sign never clip the maze edge
   // beacon: light column + double glow ring
   const beam = ctx.createLinearGradient(0, ey - es * 1.5, 0, ey);
   beam.addColorStop(0, 'rgba(255,220,120,0)'); beam.addColorStop(1, 'rgba(255,220,120,.30)');
@@ -288,8 +294,11 @@ export function drawMaze(ctx, g) {
   }
   for (const p of m.pearls) if (!p.taken) {
     const [px, py] = cellXY(v, p.x, p.y);
-    ctx.fillStyle = '#fff6e8'; ctx.beginPath(); ctx.arc(px, py + Math.sin(g.time * 3 + p.bob) * 2, v.cell * 0.16, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(255,180,200,.8)'; ctx.beginPath(); ctx.arc(px - 2, py - 2, v.cell * 0.06, 0, 7); ctx.fill();
+    const pyy = py + Math.sin(g.time * 3 + p.bob) * 2;
+    ctx.fillStyle = 'rgba(255,220,170,.35)'; ctx.beginPath(); ctx.arc(px, pyy, v.cell * 0.27, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,180,.8)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(px, pyy, v.cell * 0.24, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fff6e8'; ctx.beginPath(); ctx.arc(px, pyy, v.cell * 0.16, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,180,200,.8)'; ctx.beginPath(); ctx.arc(px - 2, pyy - 2, v.cell * 0.06, 0, 7); ctx.fill();
   }
   for (const c of m.chilies) if (!c.taken) {
     const [px, py] = cellXY(v, c.x, c.y);
@@ -369,6 +378,17 @@ export function drawBoat(ctx, g, px, py, dir, opts = {}) {
   ctx.fillStyle = '#f4d35e';
   ctx.beginPath(); ctx.ellipse(s * 0.08, 0, s * 0.2, s * 0.2, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#d9a441'; ctx.beginPath(); ctx.arc(s * 0.08, 0, s * 0.09, 0, 7); ctx.fill();
+  // mast + pennant: hero flies gold, wardens fly warning red
+  ctx.strokeStyle = '#4a2c10'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(s * 0.02, 0); ctx.lineTo(s * 0.02, -s * 0.40); ctx.stroke();
+  ctx.fillStyle = opts.hero ? '#ffd166' : '#e63946';
+  const flap = Math.sin(g.time * 6 + (opts.phase || 0)) * s * 0.05;
+  ctx.beginPath();
+  ctx.moveTo(s * 0.02, -s * 0.40);
+  ctx.quadraticCurveTo(s * 0.24, -s * 0.39 + flap, s * 0.38, -s * 0.31 + flap);
+  ctx.quadraticCurveTo(s * 0.22, -s * 0.26 + flap, s * 0.02, -s * 0.24);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,44,16,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
   if (opts.lantern) {
     ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.arc(s * 0.42, 0, s * 0.13, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,200,90,.35)'; ctx.beginPath(); ctx.arc(s * 0.42, 0, s * 0.3, 0, 7); ctx.fill();
@@ -387,7 +407,7 @@ export function drawWardens(ctx, g) {
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.moveTo(px, py);
     ctx.arc(px, py, range, w.dir - w.visionAngle, w.dir + w.visionAngle); ctx.closePath(); ctx.fill();
-    drawBoat(ctx, g, px, py, w.dir, { hull: '#33415c', trim: '#e63946', shirt: '#1d3557', phase: w.idx * 2, lantern: true, scale: 1.35 });
+    drawBoat(ctx, g, px, py, w.dir, { hull: '#33415c', trim: '#e63946', shirt: '#1d3557', phase: w.idx * 2, lantern: true, scale: 1.12 });
     ctx.font = `bold ${Math.max(11, v.cell * 0.36)}px sans-serif`; ctx.textAlign = 'center';
     ctx.fillText(w.state === 'chase' ? '❗' : '👮', px, py - v.cell * 0.42); ctx.textAlign = 'left';
   }

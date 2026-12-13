@@ -175,31 +175,119 @@ export function drawMenu(ctx, g) {
     for (let j = 0; j < 9; j++) { ctx.beginPath(); ctx.arc(x + 16 + j * 16.5, y + 28, 5, 0, 7); ctx.fill(); }
     text(ctx, `${i + 1}. ${d.name}`, x + 10, y + 48, 15, sel ? '#3a2400' : '#fff7e6');
     text(ctx, `${d.w}×${d.h} · ${d.tokens}🗝 ${d.wardens}👮`, x + 10, y + 70, 13, sel ? '#5a3d00' : '#bfe8ef', false);
+    // mini cloth-chart glyph: teal cells + golden route thread
+    const mx = x + 114, my = y + 56, mw = 42, mh = 38;
+    ctx.fillStyle = sel ? 'rgba(10,70,84,.92)' : 'rgba(8,50,66,.9)';
+    rr(ctx, mx, my, mw, mh, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,209,102,.65)'; ctx.lineWidth = 1.2; rr(ctx, mx, my, mw, mh, 5); ctx.stroke();
+    ctx.strokeStyle = 'rgba(160,230,220,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = 1; gx < 4; gx++) { ctx.moveTo(mx + gx * mw / 4, my + 3); ctx.lineTo(mx + gx * mw / 4, my + mh - 3); }
+    for (let gy = 1; gy < 3; gy++) { ctx.moveTo(mx + 3, my + gy * mh / 3); ctx.lineTo(mx + mw - 3, my + gy * mh / 3); }
+    ctx.stroke();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    const rp = [[5,30],[5,18],[15,18],[15,8],[27,8],[27,24],[37,24]];
+    rp.forEach((p, j) => { const qx = mx + p[0] * (0.8 + ((i + j) % 3) * 0.08), qy = my + p[1]; j ? ctx.lineTo(qx, qy) : ctx.moveTo(qx, qy); });
+    ctx.stroke();
+    ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(mx + mw - 5, my + 24, 3.2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + 5, my + 30, 2.8, 0, 7); ctx.fill();
     const stars = (g.save.stars || {})[d.id] || 0;
     text(ctx, '★'.repeat(stars) + '☆'.repeat(3 - stars), x + 10, y + 92, 16, sel ? '#b36b00' : '#ffd166');
   });
   text(ctx, `Mode: ${MODES.map((m, i) => (g.selMode === i ? '▶' : '') + m.label).join('   ')}   (Tab)`, 96, 536, 16);
   text(ctx, `Difficulty: ${['Calm', 'Brisk', 'Storm'].map(d => (g.selDiff === d ? '▶' : '') + d).join('   ')}   (Q)`, 96, 564, 16);
   text(ctx, 'ENTER / click district to launch · WASD paddle · Shift surge · Space anchor', 96, 596, 15, '#7be0c3');
-  // right hero panel
-  panel(ctx, 844, 96, 376, 520, 0.8);
+  // right hero panel: show the game, don't just describe it
+  panel(ctx, 844, 96, 376, 520, 0.85);
   text(ctx, 'HOW TO WIN', 872, 140, 22, '#ffd166');
-  const lines = [
-    'Reach the glowing EXIT gate.', 'Collect brass tokens 🗝 to open', 'chained stall-gates 🔒.', '',
-    'Watch the TIDE gauge: shallow', 'channels flood at 42%, mudflats', 'at 72% — and drain again.', 'Currents push you in flooded rows.', '',
-    'Wardens 👮 see in cones.', 'Caught = lose a lantern-heart 🏮.', 'Shrines ◆ are respawn points.', '',
-    'Pearls 🦪 score, chili 🌶 boosts,', 'anchor ⚓ brakes the current.', 'Ink 100% of the chart for glory!', '',
-    '7 districts · Daily Seed ·', 'Endless Tide score attack.',
+  // EXIT gate illustration
+  const gx = 1032, gy = 212;
+  ctx.fillStyle = 'rgba(255,215,90,.28)'; ctx.beginPath(); ctx.arc(gx, gy, 62, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,230,150,.8)'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(gx, gy, 54, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#7a2e1d';
+  ctx.fillRect(gx - 44, gy - 22, 13, 74); ctx.fillRect(gx + 31, gy - 22, 13, 74);
+  ctx.fillStyle = '#b3402a';
+  ctx.beginPath();
+  ctx.moveTo(gx - 66, gy - 20); ctx.quadraticCurveTo(gx, gy - 72, gx + 66, gy - 20);
+  ctx.lineTo(gx + 54, gy - 6); ctx.quadraticCurveTo(gx, gy - 48, gx - 54, gy - 6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,220,150,.9)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(gx - 66, gy - 20); ctx.quadraticCurveTo(gx, gy - 72, gx + 66, gy - 20); ctx.stroke();
+  ctx.fillStyle = '#ffd75e'; rr(ctx, gx - 36, gy - 10, 72, 42, 7); ctx.fill();
+  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2.4; rr(ctx, gx - 36, gy - 10, 72, 42, 7); ctx.stroke();
+  text(ctx, 'EXIT', gx, gy + 20, 26, '#7a2e00', true, 'center');
+  for (const side of [-1, 1]) {
+    const lx = gx + side * 58, ly = gy + 16;
+    ctx.fillStyle = 'rgba(255,190,80,.5)'; ctx.beginPath(); ctx.arc(lx, ly, 17, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.ellipse(lx, ly, 8, 11, 0, 0, 7); ctx.fill();
+  }
+  text(ctx, 'Paddle to the glowing harbour gate', gx, gy + 86, 16, '#eaf7fa', false, 'center');
+  // tide gauge visual
+  text(ctx, '🌊 THE TIDE REWRITES THE MAZE', 872, 344, 16, '#7be0c3');
+  const tx = 872, ty = 356, tw = 320;
+  ctx.fillStyle = 'rgba(255,255,255,.15)'; rr(ctx, tx, ty, tw, 20, 8); ctx.fill();
+  const tg = ctx.createLinearGradient(tx, 0, tx + tw, 0);
+  tg.addColorStop(0, '#8a6a3b'); tg.addColorStop(0.42, '#2a9d8f'); tg.addColorStop(0.72, '#118ab2'); tg.addColorStop(1, '#073b8a');
+  ctx.fillStyle = tg; rr(ctx, tx, ty, tw * 0.8, 20, 8); ctx.fill();
+  [0.42, 0.72].forEach(t => {
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tx + tw * t, ty - 3); ctx.lineTo(tx + tw * t, ty + 23); ctx.stroke();
+  });
+  text(ctx, 'mud', tx + 8, ty + 40, 12.5, '#c9a86a', false);
+  text(ctx, 'shallows flood 42%', tx + tw * 0.42, ty + 40, 12.5, '#7be0c3', false, 'center');
+  text(ctx, 'deep 72%', tx + tw - 4, ty + 40, 12.5, '#8ecae6', false, 'right');
+  // three icon rules
+  const rules = [
+    ['🗝', 'Brass tokens open chained stall-gates'],
+    ['👮', 'Wardens see in cones — avoid them!'],
+    ['🗺', 'Ink 100% of the cloth chart for glory'],
+    ['🌶', 'Chili boosts · ⚓ anchor brakes the current'],
   ];
-  lines.forEach((l, i) => text(ctx, l, 872, 176 + i * 24, 16, '#eaf7fa', false));
+  rules.forEach((r, i) => {
+    const ry = 438 + i * 42;
+    ctx.fillStyle = 'rgba(255,255,255,.09)'; rr(ctx, 866, ry - 24, 332, 36, 9); ctx.fill();
+    text(ctx, r[0], 880, ry, 19);
+    text(ctx, r[1], 912, ry, 14.5, '#eaf7fa', false);
+  });
+  text(ctx, '7 districts · Daily Seed · Endless Tide', gx, 598, 15, '#ffd166', true, 'center');
 }
 
 export function drawEnd(ctx, g) {
-  panel(ctx, 300, 110, 680, 500, 0.92);
+  // festival lanterns + confetti over the market
+  for (let i = 0; i < 46; i++) {
+    const cx = (i * 173 + 60) % W, cy = 90 + ((i * 97) % 520);
+    ctx.fillStyle = ['#ffcf6e', '#ff8fa3', '#7be0c3', '#ffd166'][i % 4];
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(i * 0.7);
+    ctx.globalAlpha = 0.75; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); ctx.globalAlpha = 1;
+  }
+  for (let i = 0; i < 9; i++) {
+    const lx = 348 + i * 73, ly = 132 + Math.sin(i * 1.4) * 6;
+    ctx.strokeStyle = 'rgba(255,220,150,.55)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(lx, 112); ctx.lineTo(lx, ly - 12); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,190,80,.4)'; ctx.beginPath(); ctx.arc(lx, ly, 20, 0, 7); ctx.fill();
+    ctx.fillStyle = ['#ffcf6e', '#ff8fa3', '#7be0c3'][i % 3];
+    ctx.beginPath(); ctx.ellipse(lx, ly, 9, 12, 0, 0, 7); ctx.fill();
+  }
+  panel(ctx, 300, 110, 680, 500, 0.93);
   const win = g.state === 'win';
   text(ctx, win ? '🏮 GATE REACHED!' : '🌊 THE TIDE TAKES YOU', W / 2, 186, 42, win ? '#ffd166' : '#ff9e9e', true, 'center');
   text(ctx, `${g.district.name} · ${g.modeLabel} · ${g.diff.label}`, W / 2, 222, 17, '#bfe8ef', false, 'center');
-  if (win) text(ctx, '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), W / 2, 282, 54, '#ffd166', true, 'center');
+  if (win) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,190,60,.95)'; ctx.shadowBlur = 26;
+    text(ctx, '★'.repeat(g.stars) + '☆'.repeat(3 - g.stars), W / 2, 282, 58, '#ffd166', true, 'center');
+    ctx.restore();
+    // harbour stamp
+    ctx.save(); ctx.translate(884, 196); ctx.rotate(-0.22);
+    ctx.strokeStyle = 'rgba(255,120,90,.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 42, 0, 7); ctx.stroke();
+    ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 35, 0, 7); ctx.stroke();
+    text(ctx, 'PASAR', 0, -4, 15, 'rgba(255,150,110,.95)', true, 'center');
+    text(ctx, 'PASANG', 0, 14, 15, 'rgba(255,150,110,.95)', true, 'center');
+    ctx.restore();
+  }
   const rows = [
     ['Time', fmtTime(g.elapsed), `par ${fmtTime(g.district.parTime)}`],
     ['Paddle strokes', `${g.strokes}`, `par ${g.district.parStrokes}`],
